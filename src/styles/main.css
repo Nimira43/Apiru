@@ -1,0 +1,539 @@
+:root {
+  --bg: #010402;
+  --green: #33ff66;
+  --bright: #a6ffbf;
+  --dim: rgba(51, 255, 102, 0.55);
+  --faint: rgba(51, 255, 102, 0.22);
+  --hair: rgba(51, 255, 102, 0.1);
+  --amber: #ffb000;
+  --red: #ff4a3d;
+  --panel: rgba(1, 8, 3, 0.93);
+  --glow: 0 0 1px rgba(51, 255, 102, 0.9), 0 0 7px rgba(51, 255, 102, 0.45);
+  --glow-strong: 0 0 2px rgba(166, 255, 191, 0.95), 0 0 14px rgba(51, 255, 102, 0.6),
+    0 0 34px rgba(51, 255, 102, 0.25);
+  --display: 'VT323', monospace;
+  --body: 'Share Tech Mono', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--green);
+  font-family: var(--body);
+  font-size: 14px;
+  text-shadow: var(--glow);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- CRT: scanlines, vignette, faint flicker ---------- */
+
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 900;
+}
+
+body::before {
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.22) 3px
+  );
+}
+
+body::after {
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.6) 100%);
+}
+
+.app {
+  position: fixed;
+  inset: 0;
+  animation: flicker 6s infinite steps(1);
+}
+
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  47% {
+    opacity: 0.985;
+  }
+  48% {
+    opacity: 1;
+  }
+  83% {
+    opacity: 0.975;
+  }
+  84% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app {
+    animation: none;
+  }
+}
+
+/* ---------- layers ---------- */
+
+.layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+}
+
+.map {
+  z-index: 0;
+  cursor: crosshair;
+}
+
+.chart {
+  z-index: 10;
+  display: none;
+}
+
+.fx {
+  z-index: 50;
+  display: none;
+  pointer-events: none;
+}
+
+/* ---------- controls ---------- */
+
+button {
+  font-family: var(--display);
+  font-size: 18px;
+  letter-spacing: 1px;
+  color: var(--green);
+  text-shadow: var(--glow);
+  background: transparent;
+  border: 1px solid var(--faint);
+  border-radius: 0;
+  padding: 1px 10px 0;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: var(--green);
+  color: var(--bg);
+  text-shadow: none;
+  box-shadow: 0 0 12px rgba(51, 255, 102, 0.5);
+}
+
+button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+input {
+  font-family: var(--body);
+  font-size: 14px;
+  color: var(--bright);
+  text-shadow: var(--glow);
+  background: transparent;
+  border: none;
+  outline: none;
+  width: 100%;
+  caret-color: var(--green);
+}
+
+input::placeholder {
+  color: var(--faint);
+  text-shadow: none;
+}
+
+.dim {
+  color: var(--dim);
+}
+.bright {
+  color: var(--bright);
+}
+.warn {
+  color: var(--amber);
+  text-shadow: 0 0 6px rgba(255, 176, 0, 0.45);
+}
+.crit {
+  color: var(--red);
+  text-shadow: 0 0 6px rgba(255, 74, 61, 0.5);
+}
+
+.class-dot,
+.faction-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+
+.class-dot {
+  border-radius: 50%;
+  box-shadow: 0 0 6px currentColor;
+}
+
+.faction-dot {
+  border-radius: 1px;
+}
+
+/* ---------- panels ---------- */
+
+.panel {
+  position: absolute;
+  z-index: 20;
+  padding: 10px 14px 12px;
+  background: var(--panel);
+  border: 1px solid var(--faint);
+  animation: boot 0.35s steps(5);
+}
+
+.panel::before {
+  /* corner ticks */
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--green), var(--green)) top left / 10px 1px,
+    linear-gradient(var(--green), var(--green)) top left / 1px 10px,
+    linear-gradient(var(--green), var(--green)) bottom right / 10px 1px,
+    linear-gradient(var(--green), var(--green)) bottom right / 1px 10px;
+  background-repeat: no-repeat;
+}
+
+@keyframes boot {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.p-head {
+  font-family: var(--display);
+  font-size: 17px;
+  letter-spacing: 3px;
+  color: var(--dim);
+  border-bottom: 1px solid var(--hair);
+  margin-bottom: 6px;
+}
+
+.p-title {
+  font-family: var(--display);
+  font-size: 34px;
+  line-height: 1;
+  color: var(--bright);
+  text-shadow: var(--glow-strong);
+  letter-spacing: 1px;
+}
+
+.p-sub {
+  margin-top: 2px;
+}
+
+.p-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 2px 0;
+  border-bottom: 1px dotted var(--hair);
+}
+
+.row .k {
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.row .v {
+  text-align: right;
+}
+
+.bar {
+  letter-spacing: -1px;
+}
+
+/* status: top left */
+.status {
+  top: 14px;
+  left: 14px;
+  width: 290px;
+}
+
+.brand {
+  font-family: var(--display);
+  font-size: 44px;
+  line-height: 0.9;
+  letter-spacing: 6px;
+  color: var(--bright);
+  text-shadow: var(--glow-strong);
+  margin-bottom: 8px;
+}
+
+.search {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 10px;
+  padding: 3px 6px;
+  border: 1px solid var(--hair);
+}
+
+.search:focus-within {
+  border-color: var(--faint);
+}
+
+.search .prompt {
+  color: var(--dim);
+}
+
+.search-msg {
+  min-height: 16px;
+  margin-top: 3px;
+  font-size: 12px;
+}
+
+/* target: right */
+.target {
+  top: 14px;
+  right: 14px;
+  width: 340px;
+}
+
+.target .rows {
+  margin-top: 8px;
+}
+
+/* chart panel: right, full height */
+.chart-panel {
+  top: 14px;
+  right: 14px;
+  bottom: 14px;
+  width: 330px;
+  overflow-y: auto;
+}
+
+.sp-zone {
+  margin: 10px 0 6px;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.sp-planets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sp-planets li {
+  padding: 5px 8px;
+  border-left: 2px solid transparent;
+  cursor: pointer;
+}
+
+.sp-planets li.active {
+  background: rgba(51, 255, 102, 0.07);
+  border-left-color: var(--green);
+}
+
+.sp-planets li.empty {
+  cursor: default;
+}
+
+.sp-name {
+  font-family: var(--display);
+  font-size: 21px;
+  color: var(--dim);
+}
+
+li.main .sp-name {
+  color: var(--bright);
+}
+li.biosphere .sp-name,
+li.habitable .sp-name {
+  color: var(--green);
+}
+
+.sp-meta,
+.sp-moons {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.tag {
+  margin-left: 6px;
+  padding: 0 4px;
+  font-size: 11px;
+  text-shadow: none;
+}
+
+.tag.settled {
+  background: var(--green);
+  color: var(--bg);
+}
+.tag.bio {
+  border: 1px solid var(--green);
+}
+.tag.hab {
+  border: 1px solid var(--faint);
+}
+
+/* comms: bottom left */
+.comms {
+  position: absolute;
+  left: 14px;
+  bottom: 36px;
+  z-index: 20;
+  width: min(560px, calc(100vw - 400px));
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.comms .line {
+  padding: 1px 0;
+  opacity: 0.9;
+}
+
+.comms .line:not(:last-child) {
+  opacity: 0.5;
+}
+
+.hint {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  color: var(--faint);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ---------- tooltip ---------- */
+
+.tooltip {
+  position: fixed;
+  z-index: 1000;
+  display: none;
+  max-width: 340px;
+  padding: 6px 10px;
+  background: rgba(1, 9, 4, 0.94);
+  border: 1px solid var(--green);
+  font-size: 13px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.tooltip > div {
+  white-space: nowrap;
+}
+
+.tt-title {
+  font-family: var(--display);
+  font-size: 22px;
+  color: var(--bright);
+}
+
+.tt-moons {
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px solid var(--hair);
+}
+
+/* ---------- title ---------- */
+
+.title {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  transition: opacity 0.35s;
+}
+
+.title.leaving {
+  opacity: 0;
+}
+
+.title-inner {
+  width: min(720px, 90vw);
+}
+
+.title-word {
+  margin: 0 0 18px;
+  white-space: nowrap;
+  font-family: var(--display);
+  font-weight: normal;
+  font-size: clamp(88px, 16vw, 180px);
+  line-height: 0.85;
+  letter-spacing: 0.12em;
+  color: var(--bright);
+  text-shadow: var(--glow-strong);
+}
+
+.title-boot {
+  min-height: 190px;
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: pre;
+}
+
+.title-boot .lore {
+  color: var(--bright);
+  white-space: normal;
+}
+
+.title-menu {
+  display: flex;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.title-menu button {
+  font-size: 24px;
+  padding: 4px 16px 2px;
+  animation: pulse 1.6s infinite;
+}
+
+@keyframes pulse {
+  50% {
+    border-color: var(--green);
+  }
+}
+
+@media (max-width: 899px) {
+  .target {
+    top: auto;
+    bottom: 40px;
+    width: auto;
+    left: 14px;
+  }
+  .comms {
+    display: none;
+  }
+}
