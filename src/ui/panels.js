@@ -59,13 +59,12 @@ export function createStatusPanel(root, { onSearch }) {
   }
 }
 
-
-export function createTargetPanel(root, { onJump, onChart, onRefuel }) {
+export function createTargetPanel(root, { onJump, onChart, onClose }) {
   root.addEventListener('click', (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act
     if (act === 'jump') onJump()
     if (act === 'chart') onChart()
-    if (act === 'refuel') onRefuel()
+    if (act === 'close') onClose()
   })
 
   return {
@@ -106,17 +105,13 @@ export function createTargetPanel(root, { onJump, onChart, onRefuel }) {
           ),
         )
 
-      const refuelCost = (state.maxFuel - state.fuel) * state.fuelPrice
       const buttons = []
       if (!isHere)
         buttons.push(
           `<button data-act="jump" ${reachable ? '' : 'disabled'}>[J] HYPERSPACE</button>`,
         )
       buttons.push('<button data-act="chart">[C] SYSTEM CHART</button>')
-      if (isHere && system.inhabited && state.fuel < state.maxFuel - 0.05)
-        buttons.push(
-          `<button data-act="refuel" ${state.credits >= 0.1 ? '' : 'disabled'}>[R] REFUEL · ${formatCredits(Math.min(refuelCost, state.credits))}</button>`,
-        )
+      buttons.push('<button data-act="close">[M] CLOSE MAP</button>')
 
       root.innerHTML = `
         <div class="p-head">${header}</div>

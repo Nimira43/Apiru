@@ -9,7 +9,8 @@
   --red: #ff4a3d;
   --panel: rgba(1, 8, 3, 0.93);
   --glow: 0 0 1px rgba(51, 255, 102, 0.9), 0 0 7px rgba(51, 255, 102, 0.45);
-  --glow-strong: 0 0 2px rgba(166, 255, 191, 0.95), 0 0 14px rgba(51, 255, 102, 0.6),
+  --glow-strong:
+    0 0 2px rgba(166, 255, 191, 0.95), 0 0 14px rgba(51, 255, 102, 0.6),
     0 0 34px rgba(51, 255, 102, 0.25);
   --display: 'VT323', monospace;
   --body: 'Share Tech Mono', monospace;
@@ -56,7 +57,11 @@ body::before {
 }
 
 body::after {
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.6) 100%);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0) 55%,
+    rgba(0, 0, 0, 0.6) 100%
+  );
 }
 
 .app {
@@ -536,4 +541,91 @@ li.habitable .sp-name {
   .comms {
     display: none;
   }
+}
+
+/* ---------- phase 2: flight ---------- */
+
+.space {
+  z-index: 0;
+}
+
+.map {
+  z-index: 5;
+  display: none;
+}
+
+.map.open {
+  display: block;
+}
+
+.banner {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.banner .b-name {
+  font-family: var(--display);
+  font-size: 40px;
+  line-height: 1;
+  color: var(--bright);
+  text-shadow: var(--glow-strong);
+}
+
+.banner .b-sub {
+  color: var(--dim);
+}
+
+.flight-hud {
+  left: 14px;
+  bottom: 36px;
+  width: 270px;
+}
+
+.flight-hud .lock {
+  margin-top: 8px;
+  font-family: var(--display);
+  font-size: 17px;
+  letter-spacing: 3px;
+  text-align: center;
+  color: var(--dim);
+  border: 1px solid var(--hair);
+}
+
+.flight-hud .lock.on {
+  color: var(--amber);
+  border-color: rgba(255, 176, 0, 0.4);
+  text-shadow: 0 0 6px rgba(255, 176, 0, 0.45);
+}
+
+.docked {
+  top: 50%;
+  left: 40px;
+  transform: translateY(-50%);
+  width: 380px;
+}
+
+.docked .welcome {
+  min-height: 42px;
+  margin: 10px 0;
+  color: var(--bright);
+  font-style: italic;
+  line-height: 1.4;
+}
+
+.p-controls.col {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.p-controls.col button {
+  text-align: left;
+}
+
+/* comms sit to the right of the flight panel */
+.comms {
+  left: 300px;
+  width: min(520px, calc(100vw - 680px));
 }

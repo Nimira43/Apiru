@@ -1,6 +1,5 @@
 import { TAU, smoothstep } from '../core/math.js'
 
-
 export const GALAXY_RADIUS = 130
 export const STAR_TARGET = 1500
 export const MIN_SPACING = 1.8

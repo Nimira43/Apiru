@@ -2,7 +2,7 @@
 
 ## by Nick Rabone
 
-*A brief history, as recorded in the navigation core's archive.*
+_A brief history, as recorded in the navigation core's archive._
 
 ---
 
@@ -24,13 +24,13 @@ The Hegemony began as a confederation of fortress-worlds, each ruled by a warlor
 
 Ashkuri rule is contractual. A conquered world signs a vassal treaty, sends tribute and soldiers to Ashkur, and in return keeps its own lords, provided they obey. Most of its worlds are **Imperial Provinces** under appointed governors. Frontier systems become **Military Governorates**, some loyal kings are left in place as **Client Kingdoms**, and the worst offenders are turned into **Penal Colonies**.
 
-The Ashkuri value iron, oaths and records. Their archives are vast, and they never forget a broken treaty. Their names are hard-edged and old: *Kharsag*, *Tuzanda*, *Ishkur*.
+The Ashkuri value iron, oaths and records. Their archives are vast, and they never forget a broken treaty. Their names are hard-edged and old: _Kharsag_, _Tuzanda_, _Ishkur_.
 
 **What they want:** the whole spiral, bound by treaty to a single throne.
 
 ### Look and feel
 
-*Influences: Prussia under Wilhelm I for dignity and order, Killzone's Helghast for menace.*
+_Influences: Prussia under Wilhelm I for dignity and order, Killzone's Helghast for menace._
 
 **The masks.** Ashkur's throne world is harsh: its air is thin and toxic, and its sky is the colour of rust. The first Ashkuri wore rebreathers to survive. Centuries later the mask is a badge of birthright, and only those born under Ashkur's sky wear it by right. Officers wear polished, sculpted masks with lenses that glow a deep burning red. To the conquered, the Hegemony has no faces, only eyes.
 
@@ -44,7 +44,7 @@ The Ashkuri value iron, oaths and records. Their archives are vast, and they nev
 
 **Voice.** Clipped, formal and bureaucratically threatening. Ashkuri officers never shout:
 
-> *"Vessel. You are in Hegemony space. Submit your manifest and hold position. Non-compliance is recorded."*
+> _"Vessel. You are in Hegemony space. Submit your manifest and hold position. Non-compliance is recorded."_
 
 In their systems the comms carry Hegemon's decrees, casualty-free victory bulletins and the names of oath-breakers.
 
@@ -54,7 +54,7 @@ In their systems the comms carry Hegemon's decrees, casualty-free victory bullet
 
 **Throne world:** Nekhet · **Catalogue prefix:** TN · **Colour of record:** lapis blue
 
-Where Ashkur was forged, Nekhet grew. Its people first settled a rich, crowded arm of the galaxy, and their civilisation took shape around one belief: the Throne is eternal, and the order it keeps, *Maat*, is the natural order of the stars. To defy the Throne is not just treason. It is to unbalance the cosmos.
+Where Ashkur was forged, Nekhet grew. Its people first settled a rich, crowded arm of the galaxy, and their civilisation took shape around one belief: the Throne is eternal, and the order it keeps, _Maat_, is the natural order of the stars. To defy the Throne is not just treason. It is to unbalance the cosmos.
 
 That belief built an empire. It also built the institution that now owns it.
 
@@ -88,13 +88,13 @@ A generation ago the High Priest preached a crusade against the Pure. The Holy O
 
 Nekhet looks eternal. It is not. The Throne resents the Temple that has hollowed it out. The great priestly families each want the High Priest's seat for themselves. And the Pure are waiting. Pushed hard enough, the Temple could split into rival hierarchies, each claiming to speak for the Throne, and turn its holy armies on itself.
 
-The Nekheti value continuity, ceremony and their vast, patient memory, and the Temple values them for it. Their names are softer and older than Ashkur's: *Seret*, *Nofet*, *Tinenmeret*.
+The Nekheti value continuity, ceremony and their vast, patient memory, and the Temple values them for it. Their names are softer and older than Ashkur's: _Seret_, _Nofet_, _Tinenmeret_.
 
 **What they want:** the whole spiral brought into Maat under the Throne, which means under the Temple, with Ashkur humbled and every heretic weighed.
 
 ### Look and feel
 
-*Influences: the Renaissance papacy at its most corrupt, the Spanish Inquisition, the crusade against the Cathars, and the priesthood of Amun that outgrew the pharaohs.*
+_Influences: the Renaissance papacy at its most corrupt, the Spanish Inquisition, the crusade against the Cathars, and the priesthood of Amun that outgrew the pharaohs._
 
 **Palette.** White, gold and lapis: the colours of sunlight on temple stone. Where Ashkur is gunmetal and rust, Nekhet gleams, and that is what makes it unsettling.
 
@@ -104,9 +104,9 @@ The Nekheti value continuity, ceremony and their vast, patient memory, and the T
 
 **Ships.** Long and ornate, like flying temples: white hulls trimmed in gold, with lapis sigils and pale lights. Weigher vessels are narrower and plainer, white and silent, and everyone in Nekheti space knows the shape.
 
-**Voice.** Liturgical, courteous and menacing beneath the politeness. Nekheti officials never threaten, they *invite*:
+**Voice.** Liturgical, courteous and menacing beneath the politeness. Nekheti officials never threaten, they _invite_:
 
-> *"Peace of the Throne upon you, traveller. Your cargo will be weighed. Be still while we determine whether you are true."*
+> _"Peace of the Throne upon you, traveller. Your cargo will be weighed. Be still while we determine whether you are true."_
 
 In their systems the comms carry prayers at the turning of each hour, lists of the absolved, and the names of the condemned.
 
@@ -122,7 +122,7 @@ Not every world belongs to a throne. The independents are many peoples rather th
 - **The wilds:** isolated clusters beyond easy jump range, settled by those who wanted to be far from everyone. Low technology, little law and fierce self-reliance.
 - **The March:** the contested band between the two empires, claimed by both and held by neither. Every war is fought across it, and every truce leaves it in ruins.
 
-Independent governments range from **Anarchy** to **Feudal Lordships**, **Free Confederacies**, **Corporate Charters**, **Theocracies** and the occasional **Commonwealth**. The Frontier tongue spoken across the March is a trader's language, borrowed from everyone: *Qigothim*, *Latia*, *Yoqor*.
+Independent governments range from **Anarchy** to **Feudal Lordships**, **Free Confederacies**, **Corporate Charters**, **Theocracies** and the occasional **Commonwealth**. The Frontier tongue spoken across the March is a trader's language, borrowed from everyone: _Qigothim_, _Latia_, _Yoqor_.
 
 ---
 
@@ -130,7 +130,7 @@ Independent governments range from **Anarchy** to **Feudal Lordships**, **Free C
 
 **Throne world:** none · **Catalogue prefix:** none · **Colour of record:** not yet
 
-In the imperial archives, *ʿApiru* is not a nation. It is a category, the word both thrones use for people who belong to no one: refugees from burned worlds, deserters, smugglers, raiders, debtors who ran, families who refused to be counted. Ashkuri governors complain of ʿApiru raids in their dispatches, and Nekheti scribes list them in the tax rolls as *unaccountable*. Neither empire has ever taken them seriously.
+In the imperial archives, _ʿApiru_ is not a nation. It is a category, the word both thrones use for people who belong to no one: refugees from burned worlds, deserters, smugglers, raiders, debtors who ran, families who refused to be counted. Ashkuri governors complain of ʿApiru raids in their dispatches, and Nekheti scribes list them in the tax rolls as _unaccountable_. Neither empire has ever taken them seriously.
 
 They live in the March because nowhere else will have them. They have no fleet, no throne and no flag.
 
@@ -144,4 +144,4 @@ That someone is you.
 
 ---
 
-> *Historical note.* The name comes from the Bronze Age. In the Amarna letters (Egypt, 14th century BC), the ʿApiru (Habiru) are stateless outsiders on the margins of the great powers: outlaws, mercenaries and refugees whom local rulers blamed for disorder. The two thrones loosely echo the superpowers of that age, the Hittites and Egypt, whose rivalry ran through the lands where the ʿApiru lived. In Egypt, the priesthood of Amun at Thebes eventually grew powerful enough to rule the south of the country in all but name, and Akhenaten's sun-disc faith was erased after his death: both are woven into the Temple and the Pure.
+> _Historical note._ The name comes from the Bronze Age. In the Amarna letters (Egypt, 14th century BC), the ʿApiru (Habiru) are stateless outsiders on the margins of the great powers: outlaws, mercenaries and refugees whom local rulers blamed for disorder. The two thrones loosely echo the superpowers of that age, the Hittites and Egypt, whose rivalry ran through the lands where the ʿApiru lived. In Egypt, the priesthood of Amun at Thebes eventually grew powerful enough to rule the south of the country in all but name, and Akhenaten's sun-disc faith was erased after his death: both are woven into the Temple and the Pure.

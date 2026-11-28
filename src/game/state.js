@@ -1,6 +1,7 @@
 const SAVE_KEY = 'apiru.save.v1'
 
 export const MAX_FUEL = 7
+export const INSURANCE_FEE = 25
 
 export function createState(galaxy) {
   return {
@@ -9,8 +10,12 @@ export function createState(galaxy) {
     fuel: MAX_FUEL,
     maxFuel: MAX_FUEL,
     fuelPrice: 2.4, 
+    hull: 100, 
+    repairPrice: 0.8, 
     credits: 100,
     day: 1,
+    docked: true,
+    lastDocked: galaxy.startSystem.id,
     visited: new Set([galaxy.startSystem.id]),
   }
 }
@@ -21,7 +26,10 @@ export const jumpDistance = (galaxy, state, target) => {
 }
 
 export function canJump(galaxy, state, target) {
-  return target.id !== state.location && jumpDistance(galaxy, state, target) <= state.fuel
+  return (
+    target.id !== state.location &&
+    jumpDistance(galaxy, state, target) <= state.fuel
+  )
 }
 
 export function jump(galaxy, state, target) {
@@ -29,17 +37,37 @@ export function jump(galaxy, state, target) {
   state.fuel = Math.max(0, state.fuel - d)
   state.day += Math.max(1, Math.round(d / 2))
   state.location = target.id
+  state.docked = false
   state.visited.add(target.id)
   return d
 }
 
+export const refuelCost = (state) =>
+  Math.min((state.maxFuel - state.fuel) * state.fuelPrice, state.credits)
+
 export function refuel(state) {
-  const wanted = state.maxFuel - state.fuel
-  const affordable = state.credits / state.fuelPrice
-  const amount = Math.min(wanted, affordable)
-  state.fuel += amount
+  const amount = refuelCost(state) / state.fuelPrice
+  state.fuel = Math.min(state.maxFuel, state.fuel + amount)
   state.credits = Math.max(0, state.credits - amount * state.fuelPrice)
   return amount
+}
+
+export const repairCost = (state) =>
+  Math.min((100 - state.hull) * state.repairPrice, state.credits)
+
+export function repair(state) {
+  const amount = repairCost(state) / state.repairPrice
+  state.hull = Math.min(100, state.hull + amount)
+  state.credits = Math.max(0, state.credits - amount * state.repairPrice)
+  return amount
+}
+
+export function respawn(state) {
+  state.location = state.lastDocked
+  state.hull = 100
+  state.fuel = state.maxFuel
+  state.credits = Math.max(0, state.credits - INSURANCE_FEE)
+  state.docked = true
 }
 
 export function save(state) {

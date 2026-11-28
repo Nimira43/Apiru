@@ -28,7 +28,14 @@ export function glowSprite(colour) {
   const c = document.createElement('canvas')
   c.width = c.height = size
   const g = c.getContext('2d')
-  const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
+  const grad = g.createRadialGradient(
+    size / 2,
+    size / 2,
+    0,
+    size / 2,
+    size / 2,
+    size / 2,
+  )
   grad.addColorStop(0, '#ffffff')
   grad.addColorStop(0.16, colour)
   grad.addColorStop(0.25, rgba(colour, 0.85))

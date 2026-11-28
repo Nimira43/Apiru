@@ -35,7 +35,10 @@ export function createGalaxy(seed) {
   populateSystems(
     forkRng(seed, 'worlds'),
     systems,
-    createNameRegistry(nameRng, Object.values(FACTIONS).map((f) => f.capital ?? '')),
+    createNameRegistry(
+      nameRng,
+      Object.values(FACTIONS).map((f) => f.capital ?? ''),
+    ),
     createSurveyRegistry(nameRng),
   )
 
@@ -91,10 +94,7 @@ function computeStats(systems, mainComponent) {
     if (s.component === mainComponent) stats.connected++
     stats.byOwner[s.owner]++
     stats.byRegion[s.region] = (stats.byRegion[s.region] ?? 0) + 1
-    if (
-      s.owner !== 'independent' &&
-      s.heritage !== FACTIONS[s.owner].culture
-    )
+    if (s.owner !== 'independent' && s.heritage !== FACTIONS[s.owner].culture)
       stats.conquered++
   }
   return stats

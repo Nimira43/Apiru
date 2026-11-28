@@ -64,6 +64,7 @@ export function assignTerritory(rng, systems, mainComponent) {
 
   const dA = travelDistances(systems, capitals.ashkur.id)
   const dN = travelDistances(systems, capitals.nekhet.id)
+
   const lean = systems.map(() => rng.float(-6, 6))
 
   const claims = { ashkur: [], nekhet: [] }

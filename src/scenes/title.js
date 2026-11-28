@@ -37,7 +37,8 @@ export function runTitle(root, { canContinue }) {
     ;(async () => {
       for (const text of BOOT) {
         const line = document.createElement('div')
-        line.className = text.startsWith('Two') || text.startsWith('Between') ? 'lore' : ''
+        line.className =
+          text.startsWith('Two') || text.startsWith('Between') ? 'lore' : ''
         boot.appendChild(line)
         current = typeInto(line, text || ' ', { speed: 10 })
         if (skipping) current.skip()

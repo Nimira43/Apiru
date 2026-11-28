@@ -6,24 +6,49 @@ import { createGalaxy } from './gen/universe.js'
 import { displayName } from './gen/systems.js'
 import { randomSeed } from './core/rng.js'
 import { seedFromUrl } from './core/seed.js'
+import { createBus } from './core/events.js'
+import { createInput } from './core/input.js'
 import {
   createState,
   canJump,
   jump,
   refuel,
+  repair,
+  respawn,
   save,
   loadSave,
+  INSURANCE_FEE,
 } from './game/state.js'
 import { createGalaxyMap } from './scenes/galaxyMap.js'
 import { createSystemChart } from './scenes/systemChart.js'
+import { createFlightScene } from './scenes/flight.js'
 import { runTitle } from './scenes/title.js'
 import { playHyperspace } from './render/hyperspace.js'
 import { createTooltip } from './ui/tooltip.js'
-import { createStatusPanel, createTargetPanel, createComms } from './ui/panels.js'
+import {
+  createStatusPanel,
+  createTargetPanel,
+  createComms,
+} from './ui/panels.js'
+import { createFlightHud } from './ui/flightHud.js'
+import { createDockedPanel } from './ui/dockedPanel.js'
+import { welcomeLine, launchLine } from './flight/station.js'
 import { FACTIONS } from './data/factions.js'
-import { esc, allegianceLine, regionLabel } from './ui/describe.js'
+import {
+  esc,
+  allegianceLine,
+  regionLabel,
+  formatCredits,
+} from './ui/describe.js'
 
 const $ = (id) => document.getElementById(id)
+
+const HINTS = {
+  flight:
+    'W/S thrust · A/D turn · Q/E strafe · X cruise · F assist · T nav target · M galaxy map · J jump · C chart',
+  docked: 'L launch · R refuel · H repair · M galaxy map · C system chart',
+  map: 'DRAG pan · WHEEL zoom · CLICK target · J jump · C chart · H home · G galaxy · / find · M close',
+}
 
 async function boot() {
   await Promise.all([
@@ -47,8 +72,22 @@ async function boot() {
 }
 
 function startGame(galaxy, state, resumed) {
+  const events = createBus()
+  const input = createInput()
   const tooltip = createTooltip()
+  const comms = createComms($('comms'))
+
+  let overlay = null 
+  let chartReturn = null
   let jumping = false
+
+  const flight = createFlightScene({
+    canvas: $('space'),
+    galaxy,
+    state,
+    input,
+    events,
+  })
 
   const map = createGalaxyMap({
     canvas: $('map'),
@@ -66,34 +105,73 @@ function startGame(galaxy, state, resumed) {
     panel: $('chart-panel'),
     tooltip,
     onClose() {
-      map.start()
-      setMapUi(true)
+      overlay = chartReturn
+      if (overlay === 'map') map.start()
+      else flight.start()
+      syncUi()
     },
   })
 
   const status = createStatusPanel($('status'), { onSearch: search })
   const target = createTargetPanel($('target'), {
-    onJump: doJump,
-    onChart: openChart,
-    onRefuel: doRefuel,
+    onJump: () => doJump(),
+    onChart: () => openChart(map.getSelected() ?? current()),
+    onClose: closeMap,
   })
-  const comms = createComms($('comms'))
-
-  function setMapUi(visible) {
-    for (const id of ['status', 'target', 'comms', 'hint']) $(id).hidden = !visible
-  }
+  const hud = createFlightHud($('flight-hud'), $('banner'))
+  const docked = createDockedPanel($('docked'), {
+    launch: doLaunch,
+    refuel: doRefuel,
+    repair: doRepair,
+    map: openMap,
+    chart: () => openChart(current()),
+  })
 
   const current = () => galaxy.systems[state.location]
-  const focus = () => map.getSelected() ?? current()
 
-  function renderAll() {
+  function syncUi() {
+    const isDocked = flight.isDocked()
+    const free = overlay === null
+    $('banner').hidden = !(free && !isDocked)
+    $('flight-hud').hidden = !(free && !isDocked)
+    $('docked').hidden = !(free && isDocked)
+    $('status').hidden = overlay !== 'map'
+    $('target').hidden = overlay !== 'map'
+    $('comms').hidden = overlay === 'chart'
+    $('hint').hidden = overlay === 'chart'
+    $('map').classList.toggle('open', overlay === 'map')
+    $('hint').textContent =
+      HINTS[overlay === 'map' ? 'map' : isDocked ? 'docked' : 'flight']
+    if (overlay === 'map') renderMapPanels()
+    if (free && isDocked) renderDocked()
+    if (overlay !== 'map') tooltip.hide()
+  }
+
+  function renderMapPanels() {
     status.render(state, galaxy)
     renderTarget()
   }
 
   function renderTarget() {
-    const s = focus()
+    const s = map.getSelected() ?? current()
     target.render(s, { state, galaxy, reachable: canJump(galaxy, state, s) })
+  }
+
+  function renderDocked() {
+    const system = current()
+    docked.render(
+      flight.space().station,
+      system,
+      state,
+      welcomeLine(system, state.day),
+    )
+  }
+
+  function renderBanner() {
+    const s = current()
+    hud.setBanner(`
+      <div class="b-name">${esc(displayName(s))}</div>
+      <div class="b-sub">${allegianceLine(s)} · ${regionLabel(s)}</div>`)
   }
 
   function systemTooltip(s) {
@@ -106,64 +184,162 @@ function startGame(galaxy, state, resumed) {
       ${s.capital ? `<div class="bright">Throne world of the ${esc(f.name)}</div>` : ''}`
   }
 
+  events.on('hud', (info) => {
+    if (overlay === null && !info.docked) hud.render(info, state)
+  })
+  events.on('clearance', (st) =>
+    comms.push(`DOCKING CLEARANCE GRANTED · ${st.name.toUpperCase()}`),
+  )
+  events.on('impact', (dmg) => comms.push(`COLLISION · HULL −${dmg}%`, 'warn'))
+  events.on('cruise:engaged', () => comms.push('CRUISE ENGAGED'))
+  events.on('cruise:dropped', () =>
+    comms.push('MASS LOCK · DROPPED FROM CRUISE', 'warn'),
+  )
+  events.on('cruise:blocked', () =>
+    comms.push('MASS LOCKED · CRUISE UNAVAILABLE', 'warn'),
+  )
+
+  events.on('docked', (st) => {
+    state.docked = true
+    state.lastDocked = state.location
+    save(state)
+    comms.push(`DOCKED · ${st.name.toUpperCase()}`)
+    syncUi()
+  })
+
+  events.on('destroyed', (reason) => {
+    comms.push(`${reason} · SHIP LOST`, 'crit')
+    setTimeout(() => {
+      respawn(state)
+      flight.enter('docked')
+      map.refresh()
+      map.setSelected(null)
+      save(state)
+      comms.push(
+        `INSURERS REBUILT YOUR SHIP · ${formatCredits(INSURANCE_FEE)} DEDUCTED`,
+        'warn',
+      )
+      syncUi()
+    }, 3200)
+  })
+
+  function doLaunch() {
+    if (!flight.isDocked()) return
+    flight.launch()
+    state.docked = false
+    save(state)
+    renderBanner()
+    comms.push(launchLine(current()))
+    syncUi()
+  }
+
+  function doRefuel() {
+    if (!flight.isDocked()) return
+    const amount = refuel(state)
+    if (amount > 0.01) {
+      comms.push(`REFUELLED ${amount.toFixed(1)} LY`)
+      map.refresh()
+      save(state)
+      syncUi()
+    }
+  }
+
+  function doRepair() {
+    if (!flight.isDocked()) return
+    const amount = repair(state)
+    if (amount > 0.01) {
+      comms.push(`HULL REPAIRED ${Math.round(amount)}%`)
+      save(state)
+      syncUi()
+    }
+  }
+
+  function openMap() {
+    if (overlay) return
+    overlay = 'map'
+    flight.stop()
+    map.refresh()
+    map.centreOn(current(), { zoom: 9, instant: true })
+    map.start()
+    syncUi()
+  }
+
+  function closeMap() {
+    if (overlay !== 'map') return
+    overlay = null
+    map.stop()
+    flight.start()
+    syncUi()
+  }
+
+  function openChart(system) {
+    if (overlay === 'chart') return
+    chartReturn = overlay
+    if (overlay === 'map') map.stop()
+    else flight.stop()
+    overlay = 'chart'
+    syncUi()
+    chart.open(
+      galaxy.getDetail(system),
+      window.innerWidth / 2,
+      window.innerHeight / 2,
+    )
+  }
+
   async function doJump() {
     const t = map.getSelected()
-    if (jumping || !t) return
-    if (!canJump(galaxy, state, t)) {
-      comms.push(`INSUFFICIENT FUEL FOR ${displayName(t).toUpperCase()}`, 'warn')
-      return
-    }
+    if (jumping) return
+    if (!t)
+      return comms.push(
+        'NO HYPERSPACE TARGET · SELECT ONE ON THE GALAXY MAP [M]',
+        'warn',
+      )
+    if (!canJump(galaxy, state, t))
+      return comms.push(
+        `INSUFFICIENT FUEL FOR ${displayName(t).toUpperCase()}`,
+        'warn',
+      )
+    const blocked = flight.hyperspaceCheck()
+    if (blocked) return comms.push(blocked, 'warn')
+
     jumping = true
+    if (overlay === 'map') map.stop()
+    overlay = null
+    flight.stop()
     tooltip.hide()
-    setMapUi(false)
+    for (const id of ['banner', 'flight-hud', 'status', 'target', 'hint'])
+      $(id).hidden = true
+    $('map').classList.remove('open')
+
     await playHyperspace($('fx'), {
       onFlash() {
         const d = jump(galaxy, state, t)
         map.setSelected(null)
         map.refresh()
-        map.centreOn(t, { instant: true })
+        flight.enter('hyperspace')
+        flight.start()
         save(state)
         comms.push(`JUMP COMPLETE · ${d.toFixed(1)} LY`)
       },
     })
-    setMapUi(true)
-    renderAll()
+    renderBanner()
+    syncUi()
     arrivalMessage(t)
     jumping = false
   }
 
   function arrivalMessage(s) {
     const f = FACTIONS[s.owner]
-    if (!s.inhabited) {
-      comms.push(`${s.designation}: NO SETTLEMENT. NO FUEL HERE.`, 'warn')
-      return
-    }
-    if (s.capital) comms.push(`THRONE WORLD OF THE ${f.name.toUpperCase()}`, 'warn')
+    if (!s.inhabited)
+      return comms.push(`${s.designation}: NO SETTLEMENT · NO STATION`, 'warn')
+    if (s.capital)
+      comms.push(`THRONE WORLD OF THE ${f.name.toUpperCase()}`, 'warn')
     else if (s.owner === 'independent')
-      comms.push(`${s.name.toUpperCase()} · ${regionLabel(s).toUpperCase()} · NO IMPERIAL PATROLS`)
-    else comms.push(`${s.name.toUpperCase()} · ${f.adjective.toUpperCase()} SPACE`)
-  }
-
-  function doRefuel() {
-    const s = current()
-    if (!s.inhabited) return
-    const amount = refuel(state)
-    if (amount > 0) {
-      comms.push(`REFUELLED ${amount.toFixed(1)} LY`)
-      map.refresh()
-      save(state)
-      renderAll()
-    }
-  }
-
-  function openChart() {
-    const s = focus()
-    tooltip.hide()
-    setMapUi(false)
-    chart.open(galaxy.getDetail(s), window.innerWidth / 2, window.innerHeight / 2)
-    setTimeout(() => {
-      if (chart.isOpen()) map.stop()
-    }, 500)
+      comms.push(
+        `${s.name.toUpperCase()} · ${regionLabel(s).toUpperCase()} · NO IMPERIAL PATROLS`,
+      )
+    else
+      comms.push(`${s.name.toUpperCase()} · ${f.adjective.toUpperCase()} SPACE`)
   }
 
   function search(query) {
@@ -171,7 +347,9 @@ function startGame(galaxy, state, resumed) {
     if (!q) return
     const { systems } = galaxy
     const match =
-      systems.find((s) => s.name?.toLowerCase() === q || s.designation.toLowerCase() === q) ??
+      systems.find(
+        (s) => s.name?.toLowerCase() === q || s.designation.toLowerCase() === q,
+      ) ??
       systems.find((s) => s.name?.toLowerCase().startsWith(q)) ??
       systems.find((s) => s.designation.toLowerCase().startsWith(q))
     if (!match) return status.message('NO RECORD FOUND')
@@ -183,13 +361,14 @@ function startGame(galaxy, state, resumed) {
   }
 
   window.addEventListener('keydown', (e) => {
-    if (jumping) return
+    if (jumping || e.repeat) return
     if (e.target.tagName === 'INPUT') {
       if (e.key === 'Escape') e.target.blur()
       return
     }
     const k = e.key.toLowerCase()
-    if (chart.isOpen()) {
+
+    if (overlay === 'chart') {
       if (k === 'escape' || k === 'c') chart.close()
       if (k === ' ') {
         e.preventDefault()
@@ -197,36 +376,87 @@ function startGame(galaxy, state, resumed) {
       }
       return
     }
-    if (k === 'j') doJump()
-    if (k === 'c') openChart()
-    if (k === 'r') doRefuel()
-    if (k === 'h') map.centreOn(current(), { zoom: 9 })
-    if (k === 'g') map.overview()
-    if (k === '=' || k === '+') map.zoomBy(1.25)
-    if (k === '-') map.zoomBy(0.8)
-    if (k === 'escape') {
-      map.setSelected(null)
-      renderTarget()
+
+    if (overlay === 'map') {
+      if (k === 'm' || k === 'tab') {
+        e.preventDefault()
+        closeMap()
+      }
+      if (k === 'escape') {
+        if (map.getSelected()) {
+          map.setSelected(null)
+          renderTarget()
+        } else closeMap()
+      }
+      if (k === 'j') doJump()
+      if (k === 'c') openChart(map.getSelected() ?? current())
+      if (k === 'h') map.centreOn(current(), { zoom: 9 })
+      if (k === 'g') map.overview()
+      if (k === '=' || k === '+') map.zoomBy(1.25)
+      if (k === '-') map.zoomBy(0.8)
+      if (k === '/') {
+        e.preventDefault()
+        status.focusSearch()
+      }
+      return
     }
-    if (k === '/') {
+
+    if (flight.isDocked()) {
+      if (k === 'l') doLaunch()
+      if (k === 'r') doRefuel()
+      if (k === 'h') doRepair()
+      if (k === 'm' || k === 'tab') {
+        e.preventDefault()
+        openMap()
+      }
+      if (k === 'c') openChart(current())
+      return
+    }
+
+    // in flight
+    if (!flight.isAlive()) return
+    if (k === 'm' || k === 'tab') {
       e.preventDefault()
-      status.focusSearch()
+      openMap()
+    }
+    if (k === 'c') openChart(current())
+    if (k === 'j') doJump()
+    if (k === 'x') {
+      const r = flight.toggleCruise()
+      if (r === 'spooling') comms.push('CRUISE DRIVE SPOOLING')
+      if (r === 'manual') comms.push('CRUISE DISENGAGED')
+      if (r === 'cancelled') comms.push('CRUISE CANCELLED')
+      if (r === 'blocked')
+        comms.push('MASS LOCKED · CRUISE UNAVAILABLE', 'warn')
+    }
+    if (k === 'f')
+      comms.push(
+        flight.toggleAssist() ? 'FLIGHT ASSIST ON' : 'FLIGHT ASSIST OFF',
+        'warn',
+      )
+    if (k === 't') {
+      const nav = flight.cycleNav()
+      if (nav) comms.push(`NAV TARGET · ${nav.name.toUpperCase()}`)
     }
   })
 
-  $('hint').textContent =
-    'DRAG pan · WHEEL zoom · CLICK target · J jump · C chart · R refuel · H home · G galaxy · / find'
-
-  map.centreOn(current(), { zoom: 9, instant: true })
-  map.start()
-  setMapUi(true)
-  renderAll()
+  flight.enter(state.docked ? 'docked' : 'hyperspace')
+  state.docked = flight.isDocked()
+  renderBanner()
+  flight.start()
+  syncUi()
 
   const here = current()
-  comms.push(resumed ? 'COMMANDER LOG RESTORED' : `GALAXY ${galaxy.seed.toUpperCase()} CHARTED · ${galaxy.stats.inhabited} INHABITED SYSTEMS`)
-  comms.push(`${here.inhabited ? 'DOCKED AT' : 'HOLDING AT'} ${displayName(here).toUpperCase()} · ${regionLabel(here).toUpperCase()}`)
+  comms.push(
+    resumed
+      ? 'COMMANDER LOG RESTORED'
+      : `GALAXY ${galaxy.seed.toUpperCase()} CHARTED · ${galaxy.stats.inhabited} INHABITED SYSTEMS`,
+  )
+  comms.push(
+    `${state.docked ? 'DOCKED AT' : 'HOLDING AT'} ${(state.docked ? flight.space().station.name : displayName(here)).toUpperCase()} · ${regionLabel(here).toUpperCase()}`,
+  )
 
-  window.apiru = { galaxy, state, stats: galaxy.stats }
+  window.apiru = { galaxy, state, flight, stats: galaxy.stats }
 }
 
 boot()

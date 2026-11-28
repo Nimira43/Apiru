@@ -138,7 +138,13 @@ function generatePlanet(rng, { name, orbit, star, habitableZone, frostLine }) {
     radiusPx = 7 + (size - 3.4) * 1.6
   }
 
-  const palette = living ? 'living' : molten ? 'molten' : frozen ? 'frozen' : type
+  const palette = living
+    ? 'living'
+    : molten
+      ? 'molten'
+      : frozen
+        ? 'frozen'
+        : type
   const colours = rng.pick(PALETTES[palette])
 
   const features =

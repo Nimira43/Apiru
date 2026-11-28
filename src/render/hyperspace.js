@@ -57,7 +57,6 @@ export function playHyperspace(canvas, { onFlash } = {}) {
           flashed = true
           onFlash?.()
         }
-      
         const f = 1 - (p - FLASH_AT) / (1 - FLASH_AT)
         ctx.clearRect(0, 0, w, h)
         ctx.fillStyle = `rgba(210, 255, 225, ${f})`

@@ -55,6 +55,7 @@ export function populateSystems(rng, systems, nextName, nextCode) {
     else if (s.region === 'march') settle += 0.15
     else if (s.region === 'wilds') settle -= 0.08
     s.inhabited = Boolean(s.capital) || rng.chance(clamp(settle, 0.03, 0.95))
+
     s.designation = nextCode(FACTIONS[s.owner].culture)
 
     if (!s.inhabited) {
@@ -72,7 +73,9 @@ export function populateSystems(rng, systems, nextName, nextCode) {
     s.population = rollPopulation(rng, s)
     s.government = s.capital
       ? 'Throne World'
-      : rng.pickWeighted(imperial ? IMPERIAL_GOVERNMENTS : INDEPENDENT_GOVERNMENTS)
+      : rng.pickWeighted(
+          imperial ? IMPERIAL_GOVERNMENTS : INDEPENDENT_GOVERNMENTS,
+        )
     s.economy = rollEconomy(rng, s.tech)
     s.stability = rollStability(rng, s)
   }

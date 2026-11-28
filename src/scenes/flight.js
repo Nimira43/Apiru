@@ -1,0 +1,453 @@
+import { TAU, clamp } from '../core/math.js'
+import { forkRng } from '../core/rng.js'
+import { buildSystemSpace } from '../flight/space.js'
+import { createPlayer, updatePlayer, dropOut, speedOf } from '../flight/ship.js'
+import { createTraffic } from '../flight/traffic.js'
+import { createParticles } from '../flight/particles.js'
+import { stationContact, launchPose, approachPoint } from '../flight/station.js'
+import { drawScanner, drawNavMarker } from '../flight/scanner.js'
+import { SHIP, CRUISE, STATION } from '../flight/constants.js'
+import { HULLS, drawShip } from '../render/ships.js'
+import {
+  drawStar,
+  drawPlanet,
+  drawMoon,
+  drawStation,
+} from '../render/bodies.js'
+import { drawStarfield, drawDust } from '../render/starfield.js'
+import { PHOSPHOR } from '../render/colour.js'
+
+const MIN_SHIP_PX = 16 
+
+export function createFlightScene({ canvas, galaxy, state, input, events }) {
+  const ctx = canvas.getContext('2d')
+  const player = createPlayer()
+  const particles = createParticles()
+  const cam = { x: 0, y: 0, zoom: 1 }
+  let zoomBias = 1
+  let w = 0
+  let h = 0
+  let dpr = 1
+  let space = null
+  let traffic = null
+  let navList = []
+  let navIndex = 0
+  let docked = false
+  let cleared = false
+  let massLocked = false
+  let cruiseCap = CRUISE.max
+  let running = false
+  let raf = 0
+  let last = 0
+  let time = 0
+  let hudTimer = 0
+  let launchGrace = 0 
+
+  function enter(mode) {
+    const system = galaxy.systems[state.location]
+    space = buildSystemSpace(galaxy.getDetail(system), {
+      seed: galaxy.seed,
+      day: state.day,
+    })
+    traffic = createTraffic(
+      space,
+      forkRng(galaxy.seed, `traffic:${system.id}:${state.day}`),
+    )
+    navList = [
+      space.station,
+      ...space.bodies.filter((b) => b.kind === 'planet'),
+      space.star,
+    ].filter(Boolean)
+    navIndex = 0
+    particles.clear()
+    cleared = false
+    Object.assign(player, createPlayer())
+
+    if (mode === 'docked' && space.station) {
+      setDocked(true)
+    } else {
+      docked = false
+      const a = space.arrival
+      Object.assign(player, {
+        x: a.x,
+        y: a.y,
+        angle: a.angle,
+        vx: Math.cos(a.angle) * 150,
+        vy: Math.sin(a.angle) * 150,
+      })
+      snapCamera()
+    }
+  }
+
+  function setDocked(on) {
+    docked = on
+    if (on) {
+      player.vx = player.vy = 0
+      player.cruise = 'off'
+      cam.x = space.station.x
+      cam.y = space.station.y
+      cam.zoom = 0.55
+    }
+  }
+
+  function launch() {
+    if (!docked) return
+    const pose = launchPose(space.station)
+    Object.assign(player, createPlayer(), pose)
+    docked = false
+    cleared = true
+    launchGrace = 2.5
+    snapCamera()
+  }
+
+  function snapCamera() {
+    cam.x = player.x
+    cam.y = player.y
+    cam.zoom = targetZoom()
+  }
+
+  function targetZoom() {
+    if (docked) return 0.55
+    return zoomBias * clamp(1.3 / (1 + speedOf(player) / 300), 0.003, 1.4)
+  }
+
+  function updateMassLock() {
+    let nearest = Infinity
+    for (const b of space.all) {
+      const edge = Math.hypot(b.x - player.x, b.y - player.y) - b.lock
+      if (edge < nearest) nearest = edge
+    }
+    massLocked = nearest < 0
+    cruiseCap = clamp(nearest * CRUISE.approach, CRUISE.min, CRUISE.max)
+  }
+
+  function checkCollisions() {
+    for (const b of space.all) {
+      if (b.kind === 'station') continue
+      if (
+        Math.hypot(b.x - player.x, b.y - player.y) <
+        b.r + SHIP.radius * 0.5
+      ) {
+        return destroy(
+          b.kind === 'star'
+            ? `INCINERATED BY ${b.name.toUpperCase()}`
+            : `IMPACT ON ${b.name.toUpperCase()}`,
+        )
+      }
+    }
+    const st = space.station
+    if (!st) return
+    const d = Math.hypot(st.x - player.x, st.y - player.y)
+    if (!cleared && d < STATION.clearanceRange) {
+      cleared = true
+      events.emit('clearance', st)
+    }
+    if (launchGrace > 0 || d > STATION.radius + 40) return
+    const contact = stationContact(st, player, SHIP.radius)
+    if (!contact) return
+    if (contact.docked) {
+      setDocked(true)
+      events.emit('docked', st)
+    } else if (contact.impact > 20) {
+      const damage = Math.round((contact.impact - 20) * 0.15)
+      particles.burst(player.x, player.y, {
+        count: 10,
+        speed: 120,
+        life: 0.6,
+        colours: ['#ffb000', '#ffffff'],
+        size: 2,
+      })
+      if (damage > 0) {
+        state.hull = Math.max(0, state.hull - damage)
+        events.emit('impact', damage)
+        if (state.hull <= 0) destroy('HULL BREACH')
+      }
+    }
+  }
+
+  function destroy(reason) {
+    if (!player.alive) return
+    player.alive = false
+    player.cruise = 'off'
+    particles.burst(player.x, player.y, {
+      count: 90,
+      speed: 260,
+      life: 1.8,
+      size: 4,
+      vx: player.vx * 0.3,
+      vy: player.vy * 0.3,
+    })
+    particles.burst(player.x, player.y, {
+      count: 30,
+      speed: 80,
+      life: 2.4,
+      size: 6,
+      colours: ['#ffffff', '#ffb000'],
+    })
+    player.vx = player.vy = 0
+    events.emit('destroyed', reason)
+  }
+
+  function update(dt) {
+    time += dt
+    if (space.station) space.station.angle += space.station.spin * dt
+    traffic.update(dt)
+    particles.update(dt)
+
+    launchGrace = Math.max(0, launchGrace - dt)
+    if (!docked && player.alive) {
+      updateMassLock()
+      const event = updatePlayer(player, input, dt, { massLocked, cruiseCap })
+      if (event) events.emit(`cruise:${event}`)
+      checkCollisions()
+      if (player.thrust > 0 && Math.random() < 0.5 && player.cruise === 'off') {
+        const bx = player.x - Math.cos(player.angle) * 12
+        const by = player.y - Math.sin(player.angle) * 12
+        particles.burst(bx, by, {
+          count: 1,
+          speed: 20,
+          life: 0.4,
+          colours: ['#33ff66'],
+          size: 2,
+          vx: player.vx * 0.6,
+          vy: player.vy * 0.6,
+        })
+      }
+    }
+
+    const lead = docked ? 0 : 0.3
+    const tx = docked ? space.station.x : player.x + player.vx * lead
+    const ty = docked ? space.station.y : player.y + player.vy * lead
+    const k = 1 - Math.exp(-dt * 6)
+    cam.x += (tx - cam.x) * (player.cruise === 'on' ? 1 : k)
+    cam.y += (ty - cam.y) * (player.cruise === 'on' ? 1 : k)
+    const zk = 1 - Math.exp(-dt * 2.2)
+    cam.zoom = Math.exp(
+      Math.log(cam.zoom) + (Math.log(targetZoom()) - Math.log(cam.zoom)) * zk,
+    )
+
+    hudTimer -= dt
+    if (hudTimer <= 0) {
+      hudTimer = 0.1
+      events.emit('hud', snapshot())
+    }
+  }
+
+  function snapshot() {
+    const nav = navList[navIndex] ?? null
+    return {
+      docked,
+      alive: player.alive,
+      speed: speedOf(player),
+      cruise: player.cruise,
+      assist: player.assist,
+      massLocked,
+      nav,
+      navDistance: nav
+        ? Math.max(
+            0,
+            Math.hypot(nav.x - player.x, nav.y - player.y) - (nav.r ?? 0),
+          )
+        : 0,
+    }
+  }
+
+  function draw() {
+    const pixel = 1 / cam.zoom
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.fillStyle = '#010402'
+    ctx.fillRect(0, 0, w, h)
+    drawStarfield(
+      ctx,
+      w,
+      h,
+      cam,
+      { x: player.vx, y: player.vy },
+      player.cruise === 'on',
+    )
+    drawDust(ctx, w, h, cam)
+
+    ctx.save()
+    ctx.translate(w / 2, h / 2)
+    ctx.scale(cam.zoom, cam.zoom)
+    ctx.translate(-cam.x, -cam.y)
+
+    const view = {
+      x0: cam.x - w / 2 / cam.zoom,
+      x1: cam.x + w / 2 / cam.zoom,
+      y0: cam.y - h / 2 / cam.zoom,
+      y1: cam.y + h / 2 / cam.zoom,
+    }
+    const visible = (x, y, r) =>
+      x + r > view.x0 && x - r < view.x1 && y + r > view.y0 && y - r < view.y1
+
+    ctx.strokeStyle = 'rgba(51, 255, 102, 0.07)'
+    ctx.lineWidth = pixel
+    for (const b of space.bodies) {
+      if (b.kind !== 'planet') continue
+      ctx.beginPath()
+      ctx.arc(0, 0, b.orbit, 0, TAU)
+      ctx.stroke()
+    }
+
+    if (visible(0, 0, space.star.r * 6)) drawStar(ctx, space.star, time)
+
+    for (const b of space.bodies) {
+      if (!visible(b.x, b.y, b.r * 2.5)) continue
+      if (b.r * cam.zoom < 1.5) {
+        ctx.fillStyle = 'rgba(166, 255, 191, 0.7)'
+        ctx.fillRect(b.x - pixel, b.y - pixel, pixel * 2, pixel * 2)
+      } else if (b.kind === 'planet') drawPlanet(ctx, b, time)
+      else drawMoon(ctx, b)
+    }
+
+    const st = space.station
+    if (st && visible(st.x, st.y, STATION.radius * 2)) {
+      if (STATION.radius * cam.zoom < 4) {
+        ctx.strokeStyle = PHOSPHOR.green
+        ctx.lineWidth = pixel
+        ctx.strokeRect(st.x - 4 * pixel, st.y - 4 * pixel, 8 * pixel, 8 * pixel)
+      } else {
+        drawStation(ctx, st, time, pixel, { cleared })
+        if (cleared && !docked) {
+          const a = approachPoint(st, 900)
+          const m = approachPoint(st, 0)
+          ctx.save()
+          ctx.setLineDash([12 * pixel, 10 * pixel])
+          ctx.strokeStyle = 'rgba(51, 255, 102, 0.35)'
+          ctx.lineWidth = pixel
+          ctx.beginPath()
+          ctx.moveTo(m.x, m.y)
+          ctx.lineTo(a.x, a.y)
+          ctx.stroke()
+          ctx.restore()
+        }
+      }
+    }
+
+    for (const s of traffic.ships) {
+      if (!visible(s.x, s.y, 200)) continue
+      const scale = Math.max(1, MIN_SHIP_PX / (SHIP.length * cam.zoom))
+      drawShip(ctx, HULLS[s.faction], s.x, s.y, s.angle, scale, {
+        thrust: s.thrust,
+        time,
+        pixel,
+      })
+    }
+
+    if (!docked && player.alive) {
+      const scale = Math.max(1, MIN_SHIP_PX / (SHIP.length * cam.zoom))
+      drawShip(ctx, HULLS.player, player.x, player.y, player.angle, scale, {
+        thrust: player.thrust,
+        time,
+        pixel,
+      })
+    }
+
+    particles.draw(ctx, pixel)
+    ctx.restore()
+
+    ctx.font = '15px VT323, monospace'
+    ctx.textAlign = 'center'
+    for (const b of [space.star, ...space.bodies, ...(st ? [st] : [])]) {
+      const sr = (b.r ?? 0) * cam.zoom
+      if (b.kind === 'moon' && sr < 3) continue
+      const sx = (b.x - cam.x) * cam.zoom + w / 2
+      const sy = (b.y - cam.y) * cam.zoom + h / 2 + Math.max(sr, 4) + 14
+      if (sx < -100 || sx > w + 100 || sy < -20 || sy > h + 20) continue
+      ctx.fillStyle =
+        b.mainWorld || b.kind === 'station'
+          ? 'rgba(166, 255, 191, 0.8)'
+          : 'rgba(120, 255, 160, 0.45)'
+      ctx.fillText(b.kind === 'station' ? b.name.toUpperCase() : b.name, sx, sy)
+    }
+
+    if (!docked) {
+      drawNavMarker(ctx, w, h, cam, player, navList[navIndex])
+      drawScanner(ctx, w, h, {
+        player,
+        space,
+        ships: traffic.ships,
+        nav: navList[navIndex],
+        cruising: player.cruise === 'on',
+      })
+    }
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000)
+    last = now
+    update(dt)
+    draw()
+    if (running) raf = requestAnimationFrame(loop)
+  }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2)
+    w = window.innerWidth
+    h = window.innerHeight
+    canvas.width = Math.round(w * dpr)
+    canvas.height = Math.round(h * dpr)
+    canvas.style.width = `${w}px`
+    canvas.style.height = `${h}px`
+  }
+  window.addEventListener('resize', resize)
+  resize()
+
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault()
+      zoomBias = clamp(zoomBias * Math.exp(-e.deltaY * 0.001), 0.35, 2.5)
+    },
+    { passive: false },
+  )
+
+  return {
+    enter,
+    launch,
+    start() {
+      if (running) return
+      running = true
+      last = performance.now()
+      raf = requestAnimationFrame(loop)
+    },
+    stop() {
+      running = false
+      cancelAnimationFrame(raf)
+      input.clear()
+    },
+    isDocked: () => docked,
+    debug: () => ({ player, cam, traffic }),
+    isAlive: () => player.alive,
+    space: () => space,
+    toggleCruise() {
+      if (docked || !player.alive) return null
+      if (player.cruise === 'on') return dropOut(player, 'manual')
+      if (player.cruise === 'spooling') {
+        player.cruise = 'off'
+        return 'cancelled'
+      }
+      updateMassLock()
+      if (massLocked) return 'blocked'
+      player.cruise = 'spooling'
+      player.spool = 0
+      return 'spooling'
+    },
+    toggleAssist() {
+      player.assist = !player.assist
+      return player.assist
+    },
+    cycleNav() {
+      navIndex = (navIndex + 1) % navList.length
+      return navList[navIndex]
+    },
+    hyperspaceCheck() {
+      if (docked) return 'DOCKED · LAUNCH FIRST'
+      if (!player.alive) return 'NO SHIP'
+      updateMassLock()
+      if (massLocked) return 'MASS LOCKED · MOVE AWAY FROM NEARBY BODIES'
+      return null
+    },
+  }
+}

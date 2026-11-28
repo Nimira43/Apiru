@@ -2,14 +2,13 @@ import { CULTURES } from '../data/cultures.js'
 
 const VOWEL = /[aeiouy]/
 
-
 const REJECT = [
-  /([aeiouy])\1/, // doubled vowel: "aa"
-  /([^aeiouy])\1\1/, // tripled consonant
-  /[^aeiouy]{4,}/, // four consonants in a row: "rshk"
-  /^[^aeiouy]{3}/, // three-consonant opening
-  /[^aeiouy]{3}$/, // three-consonant ending
-  /^.?$/, // too short to be a name
+  /([aeiouy])\1/, 
+  /([^aeiouy])\1\1/, 
+  /[^aeiouy]{4,}/, 
+  /^[^aeiouy]{3}/, 
+  /[^aeiouy]{3}$/, 
+  /^.?$/, 
 ]
 
 const capitalise = (s) => s.charAt(0).toUpperCase() + s.slice(1)

@@ -102,7 +102,7 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
     }
     return best
   }
-
+  
   function drawGrid() {
     const step = cam.zoom >= 6 ? 10 : cam.zoom >= 2.5 ? 25 : 50
     const x0 = Math.floor(wx(0) / step) * step
@@ -160,10 +160,17 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
     for (const s of systems) {
       const x = sx(s.x)
       const y = sy(s.y)
-      if (x < -margin || y < -margin || x > w + margin || y > h + margin) continue
+      if (x < -margin || y < -margin || x > w + margin || y > h + margin)
+        continue
       const size = (s.inhabited ? 9 : 5.5) * scale
       ctx.globalAlpha = s.inhabited ? 1 : 0.6
-      ctx.drawImage(glowSprite(s.cls.colour), x - size / 2, y - size / 2, size, size)
+      ctx.drawImage(
+        glowSprite(s.cls.colour),
+        x - size / 2,
+        y - size / 2,
+        size,
+        size,
+      )
     }
     ctx.globalAlpha = 1
     ctx.globalCompositeOperation = 'source-over'
@@ -172,7 +179,8 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
       if (!s.inhabited) continue
       const x = sx(s.x)
       const y = sy(s.y)
-      if (x < -margin || y < -margin || x > w + margin || y > h + margin) continue
+      if (x < -margin || y < -margin || x > w + margin || y > h + margin)
+        continue
       const colour = FACTIONS[s.owner].colour
       if (s.capital) {
         const d = 7 * scale + 3
@@ -225,18 +233,29 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
         text = s.name.toUpperCase()
       } else if (s.inhabited) {
         font = '16px VT323, monospace'
-        colour = s === here || s === selected ? PHOSPHOR.bright : 'rgba(140, 255, 175, 0.78)'
+        colour =
+          s === here || s === selected
+            ? PHOSPHOR.bright
+            : 'rgba(140, 255, 175, 0.78)'
         text = s.name
       } else {
         font = '14px VT323, monospace'
-        colour = s === here || s === selected ? PHOSPHOR.bright : 'rgba(140, 255, 175, 0.32)'
+        colour =
+          s === here || s === selected
+            ? PHOSPHOR.bright
+            : 'rgba(140, 255, 175, 0.32)'
         text = s.designation
       }
       ctx.font = font
       const lx = x + offset + (s.capital ? 4 : 0)
       const tw = ctx.measureText(text).width
       const box = { x0: lx - 2, x1: lx + tw + 2, y0: y - 8, y1: y + 8 }
-      if (placed.some((b) => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0))
+      if (
+        placed.some(
+          (b) =>
+            box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0,
+        )
+      )
         continue
       placed.push(box)
       ctx.fillStyle = colour
@@ -249,7 +268,12 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
     ctx.strokeStyle = colour
     ctx.lineWidth = lineWidth
     ctx.beginPath()
-    for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    for (const [dx, dy] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ]) {
       ctx.moveTo(x + dx * size, y + dy * (size - k))
       ctx.lineTo(x + dx * size, y + dy * size)
       ctx.lineTo(x + dx * (size - k), y + dy * size)
@@ -294,7 +318,9 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
     if (selected && selected !== here) {
       const x = sx(selected.x)
       const y = sy(selected.y)
-      const colour = reachable.has(selected.id) ? PHOSPHOR.bright : PHOSPHOR.amber
+      const colour = reachable.has(selected.id)
+        ? PHOSPHOR.bright
+        : PHOSPHOR.amber
       ctx.save()
       ctx.translate(x, y)
       ctx.rotate(t * 0.8)
@@ -348,7 +374,13 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
   let drag = null
 
   canvas.addEventListener('pointerdown', (e) => {
-    drag = { x: e.clientX, y: e.clientY, camX: cam.x, camY: cam.y, moved: false }
+    drag = {
+      x: e.clientX,
+      y: e.clientY,
+      camX: cam.x,
+      camY: cam.y,
+      moved: false,
+    }
     canvas.setPointerCapture(e.pointerId)
   })
 
@@ -420,7 +452,8 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
     reachable = new Set(
       systems
         .filter(
-          (s) => s !== here && Math.hypot(s.x - here.x, s.y - here.y) <= state.fuel,
+          (s) =>
+            s !== here && Math.hypot(s.x - here.x, s.y - here.y) <= state.fuel,
         )
         .map((s) => s.id),
     )

@@ -19,8 +19,10 @@ const visualPeriod = (years) => 14 * Math.pow(years, 0.4)
 
 function habTag(w) {
   if (w.mainWorld) return '<span class="tag settled">settled</span>'
-  if (w.habitability === 'biosphere') return '<span class="tag bio">biosphere</span>'
-  if (w.habitability === 'habitable') return '<span class="tag hab">habitable</span>'
+  if (w.habitability === 'biosphere')
+    return '<span class="tag bio">biosphere</span>'
+  if (w.habitability === 'habitable')
+    return '<span class="tag hab">habitable</span>'
   return ''
 }
 
@@ -145,7 +147,12 @@ export function createSystemChart({ canvas, panel, tooltip, onClose }) {
       const d = base + i * 4
       const angle = moon.phase + (simTime * moon.speed * TAU) / (2 + i * 0.9)
       const sin = Math.sin(angle)
-      return { moon, x: x + Math.cos(angle) * d, y: y + sin * d * TILT * 1.2, sin }
+      return {
+        moon,
+        x: x + Math.cos(angle) * d,
+        y: y + sin * d * TILT * 1.2,
+        sin,
+      }
     })
   }
 
@@ -166,7 +173,14 @@ export function createSystemChart({ canvas, panel, tooltip, onClose }) {
   function drawStarCore() {
     const { cx, cy, starR } = layout
     const colour = detail.system.cls.colour
-    const g = ctx.createRadialGradient(cx - starR * 0.25, cy - starR * 0.25, 0, cx, cy, starR)
+    const g = ctx.createRadialGradient(
+      cx - starR * 0.25,
+      cy - starR * 0.25,
+      0,
+      cx,
+      cy,
+      starR,
+    )
     g.addColorStop(0, '#ffffff')
     g.addColorStop(0.55, shade(colour, 0.3))
     g.addColorStop(1, colour)
@@ -229,7 +243,9 @@ export function createSystemChart({ canvas, panel, tooltip, onClose }) {
   function drawMoon(m, light) {
     drawMoonBody(ctx, m.moon, m.x, m.y, light)
     if (m.moon.mainWorld || m.moon.habitability) {
-      ctx.strokeStyle = m.moon.mainWorld ? PHOSPHOR.green : 'rgba(166, 255, 191, 0.5)'
+      ctx.strokeStyle = m.moon.mainWorld
+        ? PHOSPHOR.green
+        : 'rgba(166, 255, 191, 0.5)'
       ctx.lineWidth = 0.8
       ctx.beginPath()
       ctx.arc(m.x, m.y, m.moon.radiusPx + 1.5, 0, TAU)
@@ -296,7 +312,10 @@ export function createSystemChart({ canvas, panel, tooltip, onClose }) {
 
     ctx.save()
     const scale = lerp(0.03, 1, p)
-    ctx.translate(lerp(transition.from.x, cx, p), lerp(transition.from.y, cy, p))
+    ctx.translate(
+      lerp(transition.from.x, cx, p),
+      lerp(transition.from.y, cy, p),
+    )
     ctx.scale(scale, scale)
     ctx.translate(-cx, -cy)
 
@@ -306,9 +325,15 @@ export function createSystemChart({ canvas, panel, tooltip, onClose }) {
 
     positions = computePositions()
     const byDepth = (a, b) => a.y - b.y
-    positions.filter((q) => q.sin < 0).sort(byDepth).forEach(drawBody)
+    positions
+      .filter((q) => q.sin < 0)
+      .sort(byDepth)
+      .forEach(drawBody)
     drawStarCore()
-    positions.filter((q) => q.sin >= 0).sort(byDepth).forEach(drawBody)
+    positions
+      .filter((q) => q.sin >= 0)
+      .sort(byDepth)
+      .forEach(drawBody)
     positions.forEach(drawLabel)
 
     ctx.restore()
@@ -347,14 +372,19 @@ export function createSystemChart({ canvas, panel, tooltip, onClose }) {
   }
 
   function buildPanel() {
-    const { system: s, planets, habitableZone: [h0, h1], mainWorld } = detail
+    const {
+      system: s,
+      planets,
+      habitableZone: [h0, h1],
+      mainWorld,
+    } = detail
     const items = planets
       .map((p, i) => {
         const moonList = p.moons.length
           ? `<div class="sp-moons">${plural(p.moons.length, 'moon')}${p.moons.some((m) => m.mainWorld) ? ' · <span class="bright">◆ settled moon</span>' : ''}</div>`
           : ''
         return `
-        <li data-i="${i}" class="${p.mainWorld ? 'main' : p.habitability ?? ''}">
+        <li data-i="${i}" class="${p.mainWorld ? 'main' : (p.habitability ?? '')}">
           <div class="sp-name">${p.mainWorld ? '◆ ' : ''}${esc(p.name)}</div>
           <div class="sp-meta">${p.type} · ${formatAU(p.orbit)} AU · ${p.tempC}°C${habTag(p)}</div>
           ${moonList}
@@ -383,7 +413,8 @@ export function createSystemChart({ canvas, panel, tooltip, onClose }) {
     panel.querySelectorAll('.sp-planets li[data-i]').forEach((li) => {
       const on = detail.planets[+li.dataset.i] === active
       li.classList.toggle('active', on)
-      if (on && active === highlighted && !hovered) li.scrollIntoView({ block: 'nearest' })
+      if (on && active === highlighted && !hovered)
+        li.scrollIntoView({ block: 'nearest' })
     })
   }
 
@@ -436,14 +467,19 @@ export function createSystemChart({ canvas, panel, tooltip, onClose }) {
     detail = sysDetail
     open = true
     hovered = null
-    highlighted = sysDetail.mainWorld && sysDetail.planets.includes(sysDetail.mainWorld)
-      ? sysDetail.mainWorld
-      : null
+    highlighted =
+      sysDetail.mainWorld && sysDetail.planets.includes(sysDetail.mainWorld)
+        ? sysDetail.mainWorld
+        : null
     simTime = 0
     paused = false
     canvas.style.display = 'block'
     panel.hidden = false
-    transition = { start: performance.now(), dir: 1, from: { x: fromX, y: fromY } }
+    transition = {
+      start: performance.now(),
+      dir: 1,
+      from: { x: fromX, y: fromY },
+    }
     resize()
     makeBackground()
     buildPanel()
@@ -458,7 +494,11 @@ export function createSystemChart({ canvas, panel, tooltip, onClose }) {
     tooltip.hide()
     const now = performance.now()
     const elapsed = Math.min(1, (now - transition.start) / DURATION)
-    transition = { ...transition, start: now - (1 - elapsed) * DURATION, dir: -1 }
+    transition = {
+      ...transition,
+      start: now - (1 - elapsed) * DURATION,
+      dir: -1,
+    }
     panel.hidden = true
     canvas.style.cursor = 'default'
     onClose?.()

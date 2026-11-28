@@ -5,7 +5,10 @@ import { REGION_LABELS } from '../data/worlds.js'
 export const esc = (s) =>
   String(s).replace(
     /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        c
+      ],
   )
 
 export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`

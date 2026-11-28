@@ -38,7 +38,15 @@ export function drawSurface(ctx, planet, x, y, r, light, time) {
     ctx.fillStyle = c1
     for (const f of planet.features) {
       ctx.beginPath()
-      ctx.ellipse(x + wrap(f.x + spin) * r, y + f.y * r, f.rx * r, f.ry * r, f.rot, 0, TAU)
+      ctx.ellipse(
+        x + wrap(f.x + spin) * r,
+        y + f.y * r,
+        f.rx * r,
+        f.ry * r,
+        f.rot,
+        0,
+        TAU,
+      )
       ctx.fill()
     }
     if (planet.living) {
@@ -55,14 +63,27 @@ export function drawSurface(ctx, planet, x, y, r, light, time) {
       const s = planet.storm
       ctx.fillStyle = shade(c1, -0.25)
       ctx.beginPath()
-      ctx.ellipse(x + wrap(s.x + spin) * r, y + s.y * r, s.rx * r, s.ry * r, 0, 0, TAU)
+      ctx.ellipse(
+        x + wrap(s.x + spin) * r,
+        y + s.y * r,
+        s.rx * r,
+        s.ry * r,
+        0,
+        0,
+        TAU,
+      )
       ctx.fill()
     }
   }
 
   const lx = Math.cos(light)
   const ly = Math.sin(light)
-  const g = ctx.createLinearGradient(x + lx * r, y + ly * r, x - lx * r, y - ly * r)
+  const g = ctx.createLinearGradient(
+    x + lx * r,
+    y + ly * r,
+    x - lx * r,
+    y - ly * r,
+  )
   g.addColorStop(0, 'rgba(255, 255, 240, 0.22)')
   g.addColorStop(0.4, 'rgba(0, 0, 0, 0)')
   g.addColorStop(0.62, 'rgba(0, 0, 0, 0.55)')
