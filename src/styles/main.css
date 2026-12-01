@@ -629,3 +629,137 @@ li.habitable .sp-name {
   left: 300px;
   width: min(520px, calc(100vw - 680px));
 }
+
+/* ---------- phase 3: trade ---------- */
+
+.docked.wide {
+  width: min(680px, calc(100vw - 80px));
+}
+
+.docked .notice {
+  margin: 10px 0;
+  padding: 6px 8px;
+  border: 1px solid var(--faint);
+}
+
+.docked .notice.crit {
+  border-color: rgba(255, 74, 61, 0.5);
+  box-shadow: inset 0 0 18px rgba(255, 74, 61, 0.12);
+}
+
+.notice .n-head {
+  font-family: var(--display);
+  font-size: 18px;
+  letter-spacing: 2px;
+}
+
+.notice .n-voice {
+  margin-top: 4px;
+  font-style: italic;
+  color: var(--bright);
+  text-shadow: var(--glow);
+}
+
+.market-top {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  color: var(--bright);
+}
+
+table.market {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+table.market th {
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: normal;
+  letter-spacing: 2px;
+  color: var(--dim);
+  text-align: left;
+  border-bottom: 1px solid var(--hair);
+}
+
+table.market td {
+  padding: 2px 4px;
+  border-bottom: 1px dotted var(--hair);
+  white-space: nowrap;
+}
+
+table.market .num {
+  text-align: right;
+}
+
+table.market tr {
+  cursor: pointer;
+}
+
+table.market tr.active td {
+  background: rgba(51, 255, 102, 0.08);
+}
+
+table.market tr.active td:first-child {
+  box-shadow: inset 2px 0 0 var(--green);
+}
+
+table.market tr.illegal td:first-child {
+  color: var(--amber);
+}
+
+table.market .acts button {
+  font-size: 14px;
+  padding: 0 6px;
+}
+
+.cheap {
+  color: var(--bright);
+}
+.dear {
+  color: var(--amber);
+}
+
+.market-help {
+  margin-top: 6px;
+  font-size: 11px;
+}
+
+.outfit-item {
+  padding: 8px 0;
+  border-bottom: 1px dotted var(--hair);
+}
+
+.outfit-item .o-name {
+  font-family: var(--display);
+  font-size: 22px;
+  color: var(--bright);
+}
+
+.outfit-item.owned .o-name::after {
+  content: ' ✓';
+}
+
+.outfit-item button {
+  margin-top: 4px;
+}
+
+.target .intel {
+  margin-top: 10px;
+}
+
+.target .intel .dim {
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+/* comms get a backing so they stay readable over the galaxy map */
+.comms {
+  padding: 4px 8px;
+  background: rgba(1, 8, 3, 0.72);
+}
+
+.comms:empty {
+  display: none;
+}

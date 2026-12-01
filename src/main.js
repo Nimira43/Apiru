@@ -34,23 +34,33 @@ import { createFlightHud } from './ui/flightHud.js'
 import { createDockedPanel } from './ui/dockedPanel.js'
 import { welcomeLine, launchLine } from './flight/station.js'
 import { FACTIONS } from './data/factions.js'
+import { COMMODITY } from './data/commodities.js'
+import { OUTFITTING, buyUpgrade } from './data/outfitting.js'
+import { buy, sell, cargoUsed, recordPrices } from './game/market.js'
+import { inspect, buyAbsolution, contrabandFor } from './game/customs.js'
 import {
   esc,
   allegianceLine,
   regionLabel,
   formatCredits,
 } from './ui/describe.js'
+import { createMusic } from './audio/music.js'
 
 const $ = (id) => document.getElementById(id)
 
 const HINTS = {
   flight:
-    'W/S thrust · A/D turn · Q/E strafe · X cruise · F assist · T nav target · M galaxy map · J jump · C chart',
-  docked: 'L launch · R refuel · H repair · M galaxy map · C system chart',
+    'W/S thrust · A/D turn · Q/E strafe · X cruise · F assist · T nav · K dock computer · M map · J jump · C chart',
+  docked:
+    'L launch · T market · O outfitting · R refuel · H repair · M galaxy map · C system chart',
+  market: '↑/↓ select · B buy · S sell · SHIFT ×10 · X sell all · ESC back',
+  outfit: '1–3 buy upgrade · ESC back',
   map: 'DRAG pan · WHEEL zoom · CLICK target · J jump · C chart · H home · G galaxy · / find · M close',
 }
 
 async function boot() {
+  createMusic()
+
   await Promise.all([
     document.fonts.load('16px VT323'),
     document.fonts.load('16px "Share Tech Mono"'),
@@ -77,7 +87,7 @@ function startGame(galaxy, state, resumed) {
   const tooltip = createTooltip()
   const comms = createComms($('comms'))
 
-  let overlay = null 
+  let overlay = null // null | 'map' | 'chart'
   let chartReturn = null
   let jumping = false
 
@@ -125,6 +135,10 @@ function startGame(galaxy, state, resumed) {
     repair: doRepair,
     map: openMap,
     chart: () => openChart(current()),
+    absolve: doAbsolve,
+    buy: (id, n) => trade('buy', id, n),
+    sell: (id, n) => trade('sell', id, n),
+    upgrade: (id) => doUpgrade(id),
   })
 
   const current = () => galaxy.systems[state.location]
@@ -141,7 +155,15 @@ function startGame(galaxy, state, resumed) {
     $('hint').hidden = overlay === 'chart'
     $('map').classList.toggle('open', overlay === 'map')
     $('hint').textContent =
-      HINTS[overlay === 'map' ? 'map' : isDocked ? 'docked' : 'flight']
+      HINTS[
+        overlay === 'map'
+          ? 'map'
+          : isDocked
+            ? docked.view === 'services'
+              ? 'docked'
+              : docked.view
+            : 'flight'
+      ]
     if (overlay === 'map') renderMapPanels()
     if (free && isDocked) renderDocked()
     if (overlay !== 'map') tooltip.hide()
@@ -159,12 +181,13 @@ function startGame(galaxy, state, resumed) {
 
   function renderDocked() {
     const system = current()
-    docked.render(
-      flight.space().station,
+    docked.render({
+      station: flight.space().station,
       system,
       state,
-      welcomeLine(system, state.day),
-    )
+      galaxy,
+      welcome: welcomeLine(system, state.day),
+    })
   }
 
   function renderBanner() {
@@ -185,7 +208,10 @@ function startGame(galaxy, state, resumed) {
   }
 
   events.on('hud', (info) => {
-    if (overlay === null && !info.docked) hud.render(info, state)
+    if (overlay !== null || info.docked) return
+    info.cargoUsed = cargoUsed(state)
+    info.contraband = contrabandFor(state, current().owner).length > 0
+    hud.render(info, state)
   })
   events.on('clearance', (st) =>
     comms.push(`DOCKING CLEARANCE GRANTED · ${st.name.toUpperCase()}`),
@@ -199,11 +225,26 @@ function startGame(galaxy, state, resumed) {
     comms.push('MASS LOCKED · CRUISE UNAVAILABLE', 'warn'),
   )
 
+  events.on('autodock', () =>
+    comms.push('DOCKING COMPUTER DISENGAGED · OUT OF RANGE', 'warn'),
+  )
+
   events.on('docked', (st) => {
+    const system = current()
     state.docked = true
     state.lastDocked = state.location
-    save(state)
     comms.push(`DOCKED · ${st.name.toUpperCase()}`)
+    docked.reset()
+    const result = inspect(state, system)
+    if (result) {
+      docked.setNotice(result)
+      comms.push(
+        `CUSTOMS SEIZED ${result.contraband.map((c) => c.name.toUpperCase()).join(', ')} · FINE ${formatCredits(result.fine)}`,
+        'crit',
+      )
+    }
+    recordPrices(galaxy, state, system)
+    save(state)
     syncUi()
   })
 
@@ -211,6 +252,7 @@ function startGame(galaxy, state, resumed) {
     comms.push(`${reason} · SHIP LOST`, 'crit')
     setTimeout(() => {
       respawn(state)
+      docked.reset()
       flight.enter('docked')
       map.refresh()
       map.setSelected(null)
@@ -226,11 +268,46 @@ function startGame(galaxy, state, resumed) {
   function doLaunch() {
     if (!flight.isDocked()) return
     flight.launch()
+    docked.reset()
     state.docked = false
     save(state)
     renderBanner()
     comms.push(launchLine(current()))
     syncUi()
+  }
+
+  function trade(side, id, n) {
+    if (!flight.isDocked() || !id) return
+    const system = current()
+    const qty =
+      side === 'buy'
+        ? buy(galaxy, state, system, id, n)
+        : sell(galaxy, state, system, id, n)
+    if (!qty) return
+    comms.push(
+      `${side === 'buy' ? 'BOUGHT' : 'SOLD'} ${qty}T ${COMMODITY[id].name.toUpperCase()}`,
+    )
+    recordPrices(galaxy, state, system)
+    save(state)
+    syncUi()
+  }
+
+  function doUpgrade(id) {
+    const item = OUTFITTING.find((o) => o.id === id)
+    if (!item || !buyUpgrade(state, current(), item)) return
+    comms.push(`INSTALLED ${item.name.toUpperCase()}`)
+    map.refresh()
+    save(state)
+    syncUi()
+  }
+
+  function doAbsolve() {
+    if (current().owner !== 'nekhet') return
+    if (buyAbsolution(state)) {
+      comms.push('ABSOLUTION GRANTED · YOUR SINS ARE WEIGHED AND FORGIVEN')
+      save(state)
+      syncUi()
+    }
   }
 
   function doRefuel() {
@@ -402,9 +479,41 @@ function startGame(galaxy, state, resumed) {
     }
 
     if (flight.isDocked()) {
+      if (docked.view === 'market') {
+        const id = docked.selectedId()
+        const n = e.shiftKey ? 10 : 1
+        if (k === 'arrowup') docked.move(-1)
+        if (k === 'arrowdown') docked.move(1)
+        if (k === 'b' || k === 'arrowright') trade('buy', id, n)
+        if (k === 's' || k === 'arrowleft') trade('sell', id, n)
+        if (k === 'x') trade('sell', id, state.cargo[id] ?? 0)
+        if (k === 'escape' || k === 't') {
+          docked.setView('services')
+          syncUi()
+        }
+        return
+      }
+      if (docked.view === 'outfit') {
+        const item = OUTFITTING[Number(k) - 1]
+        if (item) doUpgrade(item.id)
+        if (k === 'escape' || k === 'o') {
+          docked.setView('services')
+          syncUi()
+        }
+        return
+      }
       if (k === 'l') doLaunch()
+      if (k === 't') {
+        docked.setView('market')
+        syncUi()
+      }
+      if (k === 'o') {
+        docked.setView('outfit')
+        syncUi()
+      }
       if (k === 'r') doRefuel()
       if (k === 'h') doRepair()
+      if (k === 'a') doAbsolve()
       if (k === 'm' || k === 'tab') {
         e.preventDefault()
         openMap()
@@ -429,6 +538,17 @@ function startGame(galaxy, state, resumed) {
       if (r === 'blocked')
         comms.push('MASS LOCKED · CRUISE UNAVAILABLE', 'warn')
     }
+    if (k === 'k') {
+      const r = flight.toggleAutodock()
+      const msg = {
+        on: ['DOCKING COMPUTER ENGAGED', ''],
+        off: ['DOCKING COMPUTER DISENGAGED', 'warn'],
+        none: ['NO DOCKING COMPUTER FITTED', 'warn'],
+        range: ['DOCKING COMPUTER · MOVE WITHIN CLEARANCE RANGE', 'warn'],
+        nostation: ['NO STATION IN THIS SYSTEM', 'warn'],
+      }[r]
+      if (msg) comms.push(...msg)
+    }
     if (k === 'f')
       comms.push(
         flight.toggleAssist() ? 'FLIGHT ASSIST ON' : 'FLIGHT ASSIST OFF',
@@ -442,6 +562,7 @@ function startGame(galaxy, state, resumed) {
 
   flight.enter(state.docked ? 'docked' : 'hyperspace')
   state.docked = flight.isDocked()
+  if (state.docked) recordPrices(galaxy, state, current())
   renderBanner()
   flight.start()
   syncUi()

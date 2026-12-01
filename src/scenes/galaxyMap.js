@@ -102,7 +102,7 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
     }
     return best
   }
-  
+
   function drawGrid() {
     const step = cam.zoom >= 6 ? 10 : cam.zoom >= 2.5 ? 25 : 50
     const x0 = Math.floor(wx(0) / step) * step

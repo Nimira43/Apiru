@@ -111,7 +111,7 @@ export function createTraffic(space, rng) {
         steer(ship, station.x, station.y, dt, 60)
         ship.speed = Math.min(ship.speed, 90)
         const local = toLocal(station, ship.x, ship.y)
-        return local.x < STATION.radius * STATION.bay // docked: remove
+        return local.x < STATION.radius * STATION.bay 
       }
       const lane = approachPoint(station, 600)
       if (steer(ship, lane.x, lane.y, dt, 60) < 250) ship.phase = 'entering'

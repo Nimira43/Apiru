@@ -1,0 +1,324 @@
+# The March Pilot's Handbook
+
+*Copied by hand, passed from pilot to pilot. Not issued by any throne. If a Weigher asks, you have never seen it.*
+
+---
+
+## A word before you fly
+
+So you have a ship. Small, old, and yours, which is more than most people in the March can say.
+
+Out here you answer to no one. That is the whole point of being ʿApiru. But freedom does not fuel a ship, the void does not forgive mistakes, and the two thrones would both like you dead or counted. This handbook will keep you alive long enough to make that worth something.
+
+Read it once. Then fly. Then read it again after your first collision.
+
+---
+
+## 1. Getting started
+
+When your ship's core boots, it offers two choices:
+
+- **[N] New Commander:** a fresh galaxy and a fresh start, docked at a Freeport in the March.
+- **[C] Continue:** pick up where you left off.
+
+Your ship keeps its own log. It saves whenever you dock, launch, jump, trade, refuel or repair, so if your core goes dark you lose very little.
+
+---
+
+## 2. Life at a station
+
+You begin docked. The station panel shows where you are, who rules here, your credits, cargo, fuel and hull, and any marks against your name.
+
+| Key | Service |
+| --- | --- |
+| **L** | Launch |
+| **T** | Market (see section 7) |
+| **O** | Outfitting (see section 9) |
+| **R** | Refuel: 2.4 credits per light-year |
+| **H** | Repair: 0.8 credits per percent of hull |
+| **A** | Absolution writ (Nekheti stations only, see section 8) |
+| **M** | Galaxy map |
+| **C** | System chart |
+
+Listen to how the station greets you. Freeports don't care who you are. Ashkuri Bastions file your manifest with the Governor. Nekheti Sanctums weigh your cargo and wish you peace, which is not the same as meaning it.
+
+---
+
+## 3. Flying
+
+Press **L** and the station throws you out of its slot. Its spin won't catch you on the way out; the slot gives you a few seconds of free passage.
+
+### Controls
+
+| Key | Action |
+| --- | --- |
+| **W / S** | Thrust forward / reverse |
+| **A / D** | Turn |
+| **Q / E** | Strafe left / right |
+| **F** | Flight assist on / off |
+| **X** | Cruise drive on / off |
+| **T** | Cycle nav target |
+| **K** | Docking computer (if fitted) |
+| **Mouse wheel** | Zoom |
+
+### Flight assist
+
+With **flight assist on**, your ship behaves: sideways drift is damped out, and when you let go of thrust it gently brakes. Top speed is about 320.
+
+With **flight assist off**, you get the raw void. Momentum carries you until you burn against it, and you can reach about 440. Veterans turn it off to drift sideways past a target, or to spin and burn the other way. Beginners turn it off and meet station walls.
+
+The camera pulls back the faster you go, so you can see what's coming.
+
+### The scanner
+
+The dish at the bottom of your screen is your scanner. It is **heading-up**: the top of the dish is always the way your nose points.
+
+| Blip | Meaning |
+| --- | --- |
+| Amber dot | The star |
+| Bright dot | The inhabited world |
+| Dim dots | Other planets and moons |
+| Square | The station |
+| Triangles | Ships, coloured by allegiance: **rust** for Ashkur, **lapis** for Nekhet, **grey-green** for independents |
+| Bracket | Your nav target |
+
+In normal flight it reaches about 9,000 out. In cruise it opens to 160,000.
+
+### Nav target
+
+Press **T** to cycle between the station, each planet and the star. Your target is bracketed on screen with its name and distance. If it's off screen, an arrow on the edge points the way.
+
+---
+
+## 4. The cruise drive
+
+Space inside a system is too wide to cross under thrust. Press **X** and the cruise drive spools up for a second and a half, then hurls you forward.
+
+- **It slows itself as you approach something.** The nearer you get to a planet, moon, star or station, the harder it brakes. Point at your target and let it bring you in.
+- **Hold S** while cruising to crawl at minimum cruise speed.
+- **Press X again** to drop out whenever you like.
+- **The stars streak** when you're really moving.
+
+### Mass lock
+
+Big objects pull at the drive. Near a star, planet, moon or station you are **mass locked**: the cruise drive won't engage, the hyperspace drive won't fire, and if you're cruising you'll be dropped back into normal space. Your flight panel shows **MASS LOCKED** in amber when this happens, and **FREE SPACE** when you're clear.
+
+After launch you'll need about ten seconds of thrust before the station lets go of you.
+
+Cruise towards a station and the drive drops you out near enough to finish the trip under thrust.
+
+---
+
+## 5. Docking
+
+This is where pilots earn their names, or lose their ships.
+
+Every station is an octagon that **turns slowly**, with a docking slot cut into one face. You fly into the slot, nose first, while it turns.
+
+1. **Get close.** Within 2,500 of the station, clearance is granted automatically. The slot lights chase inwards and a dashed line marks the **approach lane** in front of the slot.
+2. **Line up in the lane.** Get out in front of the slot mouth, facing the station.
+3. **Match the turn.** The slot is moving. Drift with it as it turns.
+4. **Go in slowly, nose first.** Under **95** relative to the turning slot, pointing straight in. Hit the walls and you'll scrape your hull. Arrive too fast or crooked and you'll be thrown back out.
+5. **Reach the bay** at the inner end of the slot, and you're docked.
+
+**Advice from the March:**
+
+- Flight assist **on** makes docking far easier. Strafe (**Q/E**) to correct sideways, not turn.
+- Patience beats speed. A slow approach costs nothing; a fast one costs hull.
+- Hitting the station head-on at full speed takes about half your hull. Twice is fatal.
+- If you can afford it, buy a **docking computer**. No one will think less of you. Fit one and press **K** within clearance range, and it circles to the lane, matches the spin and takes you in.
+
+### Hull and losing your ship
+
+Collisions cost hull. Hull reaches zero, or you fly into a planet or star, and your ship is lost.
+
+The insurers rebuild it at the **last station you docked at**, for **25 credits**. They do not replace your cargo.
+
+---
+
+## 6. Travelling between stars
+
+### The galaxy map
+
+Press **M** (or **Tab**) to open the galaxy map. Flight pauses while it's open.
+
+| Control | Action |
+| --- | --- |
+| Drag / wheel | Pan / zoom |
+| Click | Select a target system |
+| **J** | Hyperspace to the target |
+| **C** | System chart of the target |
+| **H** | Centre on your position |
+| **G** | View the whole galaxy |
+| **/** | Find a system by name or survey code |
+| **Esc** | Clear the target, then close the map |
+| **M** | Close the map |
+
+**Reading the map:**
+
+- **Shaded regions** are imperial territory: rust for the Hegemony of Ashkur, lapis for the Throne of Nekhet. Unshaded space is independent.
+- **Diamonds** mark the two throne worlds.
+- **Ringed stars** are inhabited. Small, unnamed stars carry survey codes:
+  - **HG** for Ashkuri survey
+  - **TN** for Nekheti survey
+  - **UX** for frontier survey
+- **The dashed circle** around you is your jump range: as far as your fuel will take you.
+- **The target panel** gives a system's allegiance, government, economy, tech level, population and stability. If you've docked there before, it also shows what was cheap and what was in demand, and how old that information is.
+
+### Hyperspace
+
+Select a target within range, then press **J**, from the map or in flight. You must be **launched** and **clear of mass lock**.
+
+- A jump uses one light-year of fuel per light-year travelled. A full standard tank holds **7**.
+- Days pass in hyperspace, about one for every two light-years. Markets recover and planets move while you travel.
+- You arrive outside the destination's mass lock, usually pointed at its station. Engage cruise and go.
+
+**Uninhabited systems have no station, no fuel and no help.** Never jump into one without the fuel to jump out again.
+
+### The system chart
+
+Press **C** for a chart of the current or selected system: its star, planets, moons, habitable zone and frost line. The settled world is marked **◆**, with how its people live: open-air settlements, domed colonies or orbital habitats. **Space** pauses the orbits and **Esc** closes the chart.
+
+---
+
+## 7. Trade
+
+You need credits for fuel, repairs, upgrades and, one day, much more. Trading is how an ʿApiru starts.
+
+### The market
+
+Press **T** while docked.
+
+| Key | Action |
+| --- | --- |
+| **↑ / ↓** | Select a commodity |
+| **B** | Buy one tonne (**Shift + B** buys ten) |
+| **S** | Sell one tonne (**Shift + S** sells ten) |
+| **X** | Sell everything of the selected commodity |
+| **Esc** | Back to station services |
+
+Each row shows the buy and sell price, the station's stock and what you're holding:
+
+- **▼** means it's cheap here.
+- **▲** means it's in demand.
+- **⚠** marks contraband.
+
+Your hold carries **20 tonnes** to start.
+
+### What sets the price
+
+- **What the world makes and needs.**
+  - Agricultural worlds grow food, textiles and incense, and they need machinery.
+  - Mining worlds dig ore and tin.
+  - Refineries make alloys and fuel cells.
+  - Industrial worlds build machinery and weapons.
+  - High-tech worlds make electronics and medicine.
+  - Frontier worlds need almost everything.
+- **Tech level:** high-tech worlds pay less for electronics and machinery.
+- **Who rules and how:**
+  - The Hegemony's foundries pay well for **tin**.
+  - The Temple burns through **incense**.
+  - Borders and Military Governorates want **weapons**.
+  - Anarchies want **medicine**.
+  - Throne worlds pay most for **luxuries**.
+- **Stability:** unstable worlds pay more for food, medicine and weapons.
+
+### The market answers back
+
+Every tonne you buy drains a station's stock and pushes its price up. Every tonne you sell floods it and drags the price down. Large trades get worse as you go. Markets recover over the following days, so one good route won't stay good forever, but it will come back.
+
+**A first run:** the simplest money is buying what a world makes and selling it where it's needed. Food from an agricultural world to an industrial one. Machinery from an industrial world to a high-tech one.
+
+---
+
+## 8. Contraband, customs and the price of sin
+
+### What's illegal, and where
+
+| Commodity | Ashkur | Nekhet | Independent |
+| --- | --- | --- | --- |
+| Blue Lotus | Illegal | Illegal | Legal |
+| Forged Papers | Illegal | Illegal | Legal |
+| Disc Scriptures | Legal | **Heresy** | Legal |
+| Weapons | Legal | Illegal | Legal |
+
+Contraband comes from independent worlds:
+- **Blue lotus** from independent agricultural worlds.
+- **Disc Scriptures** from Theocracies, cheaply.
+- **Forged papers** from Anarchies.
+
+### Black markets
+
+Where imperial order has frayed, on unstable worlds, conquered worlds and Penal Colonies, a station's market includes a **black market**. Contraband is bought and sold there at a heavy premium. The Pure hidden on Nekheti worlds will pay ten times a Theocracy's price for the Scriptures.
+
+### Customs
+
+When you dock at an imperial station carrying something illegal there, customs may inspect you. How likely depends on the government:
+
+| Government | Chance of inspection |
+| --- | --- |
+| Throne World | Almost certain |
+| Military Governorate | Very high |
+| Penal Colony | High |
+| Imperial Province | Even |
+| Client Kingdom | About one in three |
+| Any independent world | Never |
+
+Each offence on your record makes them look harder.
+
+**If you're caught,** your contraband is seized and you're fined, more for each past offence. If you can't pay, they take everything you have.
+
+- **Ashkur** records the offence, and Ashkur never forgets.
+- **Nekhet** records it as heresy and fines heresy hardest of all. The Scriptures carry four times the usual penalty.
+
+### Absolution
+
+The Temple sells forgiveness. At any Nekheti station, press **A** to buy an **absolution writ**: 150 credits for each heresy on your record, and your Nekheti record is wiped clean. That's corrupt, convenient and very Nekheti.
+
+There is no such mercy in Ashkur.
+
+**Smuggler's arithmetic:** run the Scriptures into a Nekheti province and on average you'll lose. Run them into a Client Kingdom and on average you'll win. Pick your ports.
+
+---
+
+## 9. Outfitting
+
+Press **O** while docked. Better shipyards need higher tech.
+
+| Upgrade | Effect | Price | Needs tech |
+| --- | --- | --- | --- |
+| Cargo Racks | Hold 20 → 35 tonnes | 400 | 4 |
+| Extended Fuel Tank | Range 7 → 10 light-years | 650 | 6 |
+| Docking Computer | Docks for you: press **K** within clearance range | 1,200 | 9 |
+
+---
+
+## 10. Know your skies
+
+- **The Hegemony of Ashkur** (rust): masked, oath-bound and relentless. Their ships are dark armoured wedges with two red lights at the bow, like eyes. When you see the eyes, check your hold.
+- **The Throne of Nekhet** (lapis): white and gold, courteous and faithful. Their ships are long white cutters trimmed in gold. Behind the courtesy are the Weighers.
+- **Independents** (grey-green): traders, drifters and worse, in boxy, patched hulls. Most mean you no harm.
+- **The March:** the contested band between the two empires, where both send patrols and neither rules. It's home.
+
+For the full history, see `factions.md` and `governments.md`.
+
+---
+
+## Quick reference
+
+| Where | Key | Action |
+| --- | --- | --- |
+| Docked | L · T · O · R · H · A | Launch · market · outfitting · refuel · repair · absolution |
+| Docked | M · C | Galaxy map · system chart |
+| Market | ↑↓ · B · S · X · Shift | Select · buy · sell · sell all · ×10 |
+| Flight | W/S · A/D · Q/E | Thrust · turn · strafe |
+| Flight | X · F · T · K | Cruise · flight assist · nav target · docking computer |
+| Flight | M · J · C · wheel | Map · hyperspace · chart · zoom |
+| Map | Click · J · C · H · G · / | Target · jump · chart · home · galaxy · find |
+| Chart | Space · Esc | Pause · close |
+
+---
+
+*Fly careful. Trade sharp. Remember who you are.*
+
+*No masters.*

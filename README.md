@@ -1,6 +1,6 @@
 # ‘Apiru
 
-## By Nick Rabone
+## by Nick Rabone
 
 Two thrones divide the stars. Between them lies the March, and the ʿApiru: those who answer to no one.
 
@@ -77,9 +77,9 @@ npm run dev
 ```
 src/
   core/    rng, maths, seed, input, events
-  data/    stellar classes, cultures, factions, governments/economies
+  data/    stellar classes, cultures, factions, governments/economies, commodities, outfitting
   gen/     galaxy, territory, systems, planets, names, universe
-  game/    player state, jumping, fuel, hull, save
+  game/    player state, markets, customs, jumping, fuel, hull, save
   flight/  ship physics, cruise, stations, traffic, scanner, particles
   render/  colour, planets, bodies, ships, starfield, hyperspace
   scenes/  title, flight, galaxy map, system chart

@@ -1,7 +1,5 @@
 # The Factions of ‘Apiru
 
-## by Nick Rabone
-
 _A brief history, as recorded in the navigation core's archive._
 
 ---

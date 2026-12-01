@@ -6,6 +6,7 @@ const row = (label, value, cls = '') =>
   `<div class="row"><span class="k">${label}</span><span class="v ${cls}">${value}</span></div>`
 
 function modeLabel(info) {
+  if (info.autoDocking) return ['DOCKING COMPUTER', 'bright']
   if (info.cruise === 'on') return ['CRUISE', 'bright']
   if (info.cruise === 'spooling') return ['SPOOLING…', 'warn']
   return info.assist ? ['NORMAL', ''] : ['ASSIST OFF', 'warn']
@@ -28,6 +29,7 @@ export function createFlightHud(root, banner) {
         ${row('SPEED', `<span class="bar">${bar(speedFill)}</span> ${formatDistance(info.speed)}`)}
         ${row('HULL', `<span class="bar">${bar(state.hull / 100)}</span> ${Math.round(state.hull)}%`, hullCls)}
         ${row('FUEL', `<span class="bar">${bar(state.fuel / state.maxFuel)}</span> ${state.fuel.toFixed(1)} LY`, fuelCls)}
+        ${row('CARGO', `${info.cargoUsed} / ${state.cargoCapacity} t`, info.contraband ? 'warn' : '')}
         ${row('NAV', info.nav ? info.nav.name : '—', 'bright')}
         ${row('RANGE', info.nav ? formatDistance(info.navDistance) : '—')}
         <div class="lock ${info.massLocked ? 'on' : ''}">${info.massLocked ? 'MASS LOCKED' : 'FREE SPACE'}</div>`

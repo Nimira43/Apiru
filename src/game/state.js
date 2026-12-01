@@ -17,6 +17,12 @@ export function createState(galaxy) {
     docked: true,
     lastDocked: galaxy.startSystem.id,
     visited: new Set([galaxy.startSystem.id]),
+    cargo: {}, 
+    cargoCapacity: 20,
+    equipment: { cargoRacks: false, fuelTank: false, dockingComputer: false },
+    offences: { ashkur: 0, nekhet: 0 },
+    markets: {}, 
+    marketLog: {}, 
   }
 }
 
@@ -67,6 +73,7 @@ export function respawn(state) {
   state.hull = 100
   state.fuel = state.maxFuel
   state.credits = Math.max(0, state.credits - INSURANCE_FEE)
+  state.cargo = {} 
   state.docked = true
 }
 

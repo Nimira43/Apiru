@@ -4,6 +4,7 @@ import { buildSystemSpace } from '../flight/space.js'
 import { createPlayer, updatePlayer, dropOut, speedOf } from '../flight/ship.js'
 import { createTraffic } from '../flight/traffic.js'
 import { createParticles } from '../flight/particles.js'
+import { createAutodock } from '../flight/autodock.js'
 import { stationContact, launchPose, approachPoint } from '../flight/station.js'
 import { drawScanner, drawNavMarker } from '../flight/scanner.js'
 import { SHIP, CRUISE, STATION } from '../flight/constants.js'
@@ -42,6 +43,8 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
   let time = 0
   let hudTimer = 0
   let launchGrace = 0 
+  const autodock = createAutodock()
+  let autoDocking = false
 
   function enter(mode) {
     const system = galaxy.systems[state.location]
@@ -81,6 +84,7 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
 
   function setDocked(on) {
     docked = on
+    autoDocking = false
     if (on) {
       player.vx = player.vy = 0
       player.cruise = 'off'
@@ -168,6 +172,7 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
   function destroy(reason) {
     if (!player.alive) return
     player.alive = false
+    autoDocking = false
     player.cruise = 'off'
     particles.burst(player.x, player.y, {
       count: 90,
@@ -197,7 +202,17 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
     launchGrace = Math.max(0, launchGrace - dt)
     if (!docked && player.alive) {
       updateMassLock()
-      const event = updatePlayer(player, input, dt, { massLocked, cruiseCap })
+      let event = null
+      if (autoDocking) {
+        const st = space.station
+        if (
+          Math.hypot(st.x - player.x, st.y - player.y) >
+          STATION.clearanceRange * 1.6
+        ) {
+          autoDocking = false
+          events.emit('autodock', 'lost')
+        } else autodock.step(player, st, dt)
+      } else event = updatePlayer(player, input, dt, { massLocked, cruiseCap })
       if (event) events.emit(`cruise:${event}`)
       checkCollisions()
       if (player.thrust > 0 && Math.random() < 0.5 && player.cruise === 'off') {
@@ -240,6 +255,7 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
       alive: player.alive,
       speed: speedOf(player),
       cruise: player.cruise,
+      autoDocking,
       assist: player.assist,
       massLocked,
       nav,
@@ -433,6 +449,23 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
       player.cruise = 'spooling'
       player.spool = 0
       return 'spooling'
+    },
+    toggleAutodock() {
+      if (docked || !player.alive) return null
+      if (!state.equipment.dockingComputer) return 'none'
+      if (autoDocking) {
+        autoDocking = false
+        return 'off'
+      }
+      const st = space.station
+      if (!st) return 'nostation'
+      if (Math.hypot(st.x - player.x, st.y - player.y) > STATION.clearanceRange)
+        return 'range'
+      if (player.cruise !== 'off') dropOut(player, 'manual')
+      autodock.reset()
+      autoDocking = true
+      cleared = true
+      return 'on'
     },
     toggleAssist() {
       player.assist = !player.assist

@@ -1,0 +1,53 @@
+import { clamp } from '../core/math.js'
+import { COMMODITY, isIllegal } from '../data/commodities.js'
+
+const INSPECTION_CHANCE = {
+  'Throne World': 0.95,
+  'Military Governorate': 0.85,
+  'Penal Colony': 0.7,
+  'Imperial Province': 0.5,
+  'Client Kingdom': 0.35,
+}
+
+export const ABSOLUTION_PRICE = 150 
+
+export function contrabandFor(state, faction) {
+  return Object.entries(state.cargo)
+    .filter(([id, qty]) => qty > 0 && isIllegal(COMMODITY[id], faction))
+    .map(([id, qty]) => ({ id, qty, name: COMMODITY[id].name }))
+}
+
+export function inspectionChance(state, s) {
+  if (s.owner === 'independent') return 0
+  const base = INSPECTION_CHANCE[s.government] ?? 0.5
+  return clamp(base + state.offences[s.owner] * 0.05, 0, 0.98)
+}
+
+export function inspect(state, s, roll = Math.random()) {
+  const contraband = contrabandFor(state, s.owner)
+  if (!contraband.length || roll > inspectionChance(state, s)) return null
+
+  const record = state.offences[s.owner]
+  const severity = 1.5 * (1 + record * 0.25) 
+  let fine = 0
+  for (const { id, qty } of contraband) {
+    fine += qty * COMMODITY[id].base * (COMMODITY[id].penalty ?? 1) * severity
+    delete state.cargo[id]
+  }
+  fine = Math.round(fine)
+  const paid = Math.min(fine, state.credits)
+  state.credits -= paid
+  state.offences[s.owner] += 1
+  return { caught: true, contraband, fine, paid, faction: s.owner }
+}
+
+export const absolutionCost = (state) =>
+  state.offences.nekhet * ABSOLUTION_PRICE
+
+export function buyAbsolution(state) {
+  const cost = absolutionCost(state)
+  if (!cost || state.credits < cost) return false
+  state.credits -= cost
+  state.offences.nekhet = 0
+  return true
+}

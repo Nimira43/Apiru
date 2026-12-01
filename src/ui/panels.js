@@ -1,6 +1,7 @@
 import { FACTIONS } from '../data/factions.js'
 import { displayName } from '../gen/systems.js'
 import { typeInto } from './terminal.js'
+import { summariseLog } from '../game/market.js'
 import {
   esc,
   bar,
@@ -118,9 +119,26 @@ export function createTargetPanel(root, { onJump, onChart, onClose }) {
         <div class="p-title">${esc(displayName(system))}</div>
         ${system.name ? `<div class="p-sub dim">Survey ref ${system.designation}</div>` : ''}
         <div class="rows">${rows.join('')}</div>
+        ${system.inhabited ? marketIntel(system, state) : ''}
         <div class="p-controls">${buttons.join('')}</div>`
     },
   }
+}
+
+function marketIntel(system, state) {
+  const entry = state.marketLog[system.id]
+  if (!entry)
+    return `<div class="intel"><div class="p-head">MARKET DATA</div><div class="dim">No data · ${esc(system.economy)} economy</div></div>`
+  const age = state.day - entry.day
+  const { cheap, dear } = summariseLog(entry)
+  const line = (r, side) =>
+    `<div class="row"><span class="k">${esc(r.name)}</span><span class="v">${side === 'buy' ? r.buy : r.sell} CR</span></div>`
+  return `
+    <div class="intel">
+      <div class="p-head">MARKET DATA · ${age ? `${age} DAY${age > 1 ? 'S' : ''} OLD` : 'TODAY'}</div>
+      <div class="dim">CHEAP HERE</div>${cheap.map((r) => line(r, 'buy')).join('') || '<div class="dim">—</div>'}
+      <div class="dim">IN DEMAND</div>${dear.map((r) => line(r, 'sell')).join('') || '<div class="dim">—</div>'}
+    </div>`
 }
 
 export function createComms(root, { max = 5 } = {}) {
