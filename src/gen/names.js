@@ -2,17 +2,20 @@ import { CULTURES } from '../data/cultures.js'
 
 const VOWEL = /[aeiouy]/
 
+// Shapes that read badly in any culture
 const REJECT = [
-  /([aeiouy])\1/, 
-  /([^aeiouy])\1\1/, 
-  /[^aeiouy]{4,}/, 
-  /^[^aeiouy]{3}/, 
-  /[^aeiouy]{3}$/, 
-  /^.?$/, 
+  /([aeiouy])\1/, // doubled vowel: "aa"
+  /([^aeiouy])\1\1/, // tripled consonant
+  /[^aeiouy]{4,}/, // four consonants in a row: "rshk"
+  /^[^aeiouy]{3}/, // three-consonant opening
+  /[^aeiouy]{3}$/, // three-consonant ending
+  /^.?$/, // too short to be a name
 ]
 
 const capitalise = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 
+// Build one candidate name from a culture's phonology.
+// `extra` adds syllables: used as a fallback when a culture runs short of unique names.
 export function generateName(rng, cultureId, extra = 0) {
   const c = CULTURES[cultureId]
   for (let attempt = 0; attempt < 40; attempt++) {
@@ -20,6 +23,7 @@ export function generateName(rng, cultureId, extra = 0) {
     let s = ''
     for (let i = 0; i < count; i++) {
       s += rng.pickWeighted(c.onsets) + rng.pickWeighted(c.nuclei)
+      // codas mid-word make consonant clusters, so they're rarer there
       const last = i === count - 1
       if (last || rng.chance(0.35)) s += rng.pickWeighted(c.codas)
     }
@@ -37,6 +41,8 @@ export function generateName(rng, cultureId, extra = 0) {
   return null
 }
 
+// Hands out names that are unique across the whole galaxy.
+// Always terminates: it lengthens names rather than ever reusing one.
 export function createNameRegistry(rng, reserved = []) {
   const taken = new Set(reserved.map((n) => n.toLowerCase()))
   return (cultureId) => {
@@ -52,6 +58,7 @@ export function createNameRegistry(rng, reserved = []) {
   }
 }
 
+// Survey catalogue designations for minor stars, e.g. "HG-2291"
 export function createSurveyRegistry(rng) {
   const taken = new Set()
   return (cultureId) => {

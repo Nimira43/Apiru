@@ -1,12 +1,15 @@
 import { hashString } from '../core/rng.js'
 
+// Screen-space parallax star layers plus a world-locked dust layer.
+// Distant layers barely move; in cruise every layer streaks with your velocity.
 const LAYERS = [
   { factor: 0.002, cell: 180, count: 3, size: 1, alpha: 0.35 },
   { factor: 0.005, cell: 220, count: 3, size: 1.2, alpha: 0.5 },
   { factor: 0.012, cell: 260, count: 2, size: 1.6, alpha: 0.7 },
 ]
-const DUST_CELL = 600 
+const DUST_CELL = 600 // world units
 
+// cheap deterministic 0..1 values from integers
 function rand(a, b, c) {
   return (hashString(`${a},${b},${c}`) % 10000) / 10000
 }
@@ -46,6 +49,7 @@ export function drawStarfield(ctx, w, h, cam, velocity, streak) {
   ctx.globalAlpha = 1
 }
 
+// Specks fixed in world space: your only sense of motion out in the empty dark
 export function drawDust(ctx, w, h, cam) {
   if (cam.zoom < 0.12) return
   const fade = Math.min(1, (cam.zoom - 0.12) / 0.25)

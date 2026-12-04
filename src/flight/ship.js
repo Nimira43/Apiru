@@ -9,10 +9,10 @@ export function createPlayer() {
     vy: 0,
     angle: 0,
     assist: true,
-    cruise: 'off', 
+    cruise: 'off', // 'off' | 'spooling' | 'on'
     spool: 0,
     cruiseSpeed: 0,
-    thrust: 0, 
+    thrust: 0, // 0..1 for the engine flame
     alive: true,
   }
 }
@@ -27,6 +27,8 @@ function capSpeed(p, max) {
   }
 }
 
+// One step of flight. env: { massLocked, cruiseCap }
+// Returns an event string when something notable happens ('engaged', 'dropped').
 export function updatePlayer(p, input, dt, env) {
   const turn = input.axis(['a', 'arrowleft'], ['d', 'arrowright'])
   const throttle = input.axis(['s', 'arrowdown'], ['w', 'arrowup'])
@@ -50,6 +52,7 @@ export function updatePlayer(p, input, dt, env) {
   if (p.cruise === 'on') {
     if (env.massLocked) return dropOut(p, 'dropped')
     p.angle += turn * CRUISE.turnRate * dt
+    // hold S to crawl at minimum cruise; otherwise run as fast as proximity allows
     const desired = throttle < 0 ? CRUISE.min : env.cruiseCap
     const rate = desired > p.cruiseSpeed ? CRUISE.accel : CRUISE.decel
     p.cruiseSpeed += (desired - p.cruiseSpeed) * Math.min(1, dt * rate)
@@ -65,6 +68,7 @@ export function updatePlayer(p, input, dt, env) {
     p.vy += (fy * accel + ry * strafe * SHIP.strafe) * dt
 
     if (p.assist) {
+      // split velocity into forward and sideways, damp what you didn't ask for
       let fwd = p.vx * fx + p.vy * fy
       let side = p.vx * rx + p.vy * ry
       if (!strafe) side -= side * Math.min(1, SHIP.assistDamp * dt)

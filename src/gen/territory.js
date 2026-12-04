@@ -2,10 +2,12 @@ import { TAU, createHeap } from '../core/math.js'
 import { GALAXY_RADIUS } from './galaxy.js'
 import { FACTIONS } from '../data/factions.js'
 
-const MARCH_WIDTH = 26 
-const FRINGE_SHARE = 0.2 
+const MARCH_WIDTH = 26 // ly of travel distance between the empires left to no one
+const FRINGE_SHARE = 0.2 // outermost share of each empire's reach that has slipped away
 const BORDER_WIDTH = 18
 
+// Shortest travel distance from one system to every other, across the jump graph.
+// Using graph distance rather than straight lines means voids form natural borders.
 function travelDistances(systems, fromId) {
   const dist = new Float64Array(systems.length).fill(Infinity)
   const heap = createHeap()
@@ -39,11 +41,14 @@ function nearestInComponent(systems, component, x, y) {
   return best
 }
 
+// Split a sorted list's value at a given fraction
 const quantile = (values, q) => {
   const sorted = [...values].sort((a, b) => a - b)
   return sorted[Math.floor((sorted.length - 1) * q)] ?? Infinity
 }
 
+// Decide who rules each system now (owner) and who settled it long ago (heritage).
+// Where those differ, a world has changed hands: prime ground for unrest.
 export function assignTerritory(rng, systems, mainComponent) {
   const theta = rng.float(0, TAU)
   const reach = GALAXY_RADIUS * 0.55
@@ -65,8 +70,10 @@ export function assignTerritory(rng, systems, mainComponent) {
   const dA = travelDistances(systems, capitals.ashkur.id)
   const dN = travelDistances(systems, capitals.nekhet.id)
 
+  // ragged borders: each system leans slightly towards one side
   const lean = systems.map(() => rng.float(-6, 6))
 
+  // first pass: nearest capital wins, unless the two are too evenly matched
   const claims = { ashkur: [], nekhet: [] }
   for (const s of systems) {
     const a = dA[s.id] + lean[s.id]
@@ -85,6 +92,7 @@ export function assignTerritory(rng, systems, mainComponent) {
     s.borderGap = Math.abs(a - n)
   }
 
+  // second pass: the outer reaches of each empire are fringe worlds that answer to no one
   const reachLimit = {}
   for (const empire of ['ashkur', 'nekhet']) {
     const own = claims[empire]
@@ -105,10 +113,11 @@ export function assignTerritory(rng, systems, mainComponent) {
       } else {
         s.region = 'province'
       }
-      s.reach = d / limit 
+      s.reach = d / limit // 0 at the throne world, 1 at the edge of empire
     }
   }
 
+  // heritage: the border sat somewhere else a few centuries ago
   const shift = rng.float(22, 40) * (rng.chance(0.5) ? 1 : -1)
   for (const s of systems) {
     const jitter = rng.float(-8, 8)

@@ -1,5 +1,6 @@
 import { TAU } from '../core/math.js'
 
+// Simple additive particles in world space: sparks, explosions, exhaust
 export function createParticles() {
   let items = []
 

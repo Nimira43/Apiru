@@ -1,7 +1,10 @@
+// The player's live state. Together with the seed this is the whole save file:
+// the galaxy itself is always rebuilt from the seed.
 const SAVE_KEY = 'apiru.save.v1'
 
 export const MAX_FUEL = 7
 export const INSURANCE_FEE = 25
+export const STARTING_CREDITS = 1000
 
 export function createState(galaxy) {
   return {
@@ -9,20 +12,22 @@ export function createState(galaxy) {
     location: galaxy.startSystem.id,
     fuel: MAX_FUEL,
     maxFuel: MAX_FUEL,
-    fuelPrice: 2.4, 
-    hull: 100, 
-    repairPrice: 0.8, 
-    credits: 100,
+    fuelPrice: 2.4, // credits per light-year
+    hull: 100, // percent
+    repairPrice: 0.8, // credits per percent
+    credits: STARTING_CREDITS,
     day: 1,
     docked: true,
     lastDocked: galaxy.startSystem.id,
     visited: new Set([galaxy.startSystem.id]),
-    cargo: {}, 
+    cargo: {}, // commodity id -> tonnes
     cargoCapacity: 20,
     equipment: { cargoRacks: false, fuelTank: false, dockingComputer: false },
     offences: { ashkur: 0, nekhet: 0 },
-    markets: {}, 
-    marketLog: {}, 
+    markets: {}, // system id -> { day, delta } : your effect on local markets
+    marketLog: {}, // system id -> { day, prices } : prices you have seen
+    sim: null, // the living galaxy (see sim/simulation.js)
+    simDay: 0,
   }
 }
 
@@ -68,14 +73,17 @@ export function repair(state) {
   return amount
 }
 
+// Ship lost: the insurers rebuild you at the last station you docked at
 export function respawn(state) {
   state.location = state.lastDocked
   state.hull = 100
   state.fuel = state.maxFuel
   state.credits = Math.max(0, state.credits - INSURANCE_FEE)
-  state.cargo = {} 
+  state.cargo = {} // the insurers don't cover cargo
   state.docked = true
 }
+
+// ---------- persistence ----------
 
 export function save(state) {
   try {

@@ -4,10 +4,11 @@ import './styles/main.css'
 
 import { createGalaxy } from './gen/universe.js'
 import { displayName } from './gen/systems.js'
-import { randomSeed } from './core/rng.js'
+import { randomSeed, forkRng } from './core/rng.js'
 import { seedFromUrl } from './core/seed.js'
 import { createBus } from './core/events.js'
 import { createInput } from './core/input.js'
+import { createMusic } from './audio/music.js'
 import {
   createState,
   canJump,
@@ -39,12 +40,20 @@ import { OUTFITTING, buyUpgrade } from './data/outfitting.js'
 import { buy, sell, cargoUsed, recordPrices } from './game/market.js'
 import { inspect, buyAbsolution, contrabandFor } from './game/customs.js'
 import {
+  createSim,
+  advanceTo,
+  serialiseSim,
+  restoreSim,
+  TUNING,
+} from './sim/simulation.js'
+import { applySale } from './sim/influence.js'
+import { SOURCES } from './sim/news.js'
+import {
   esc,
   allegianceLine,
   regionLabel,
   formatCredits,
 } from './ui/describe.js'
-import { createMusic } from './audio/music.js'
 
 const $ = (id) => document.getElementById(id)
 
@@ -52,15 +61,18 @@ const HINTS = {
   flight:
     'W/S thrust · A/D turn · Q/E strafe · X cruise · F assist · T nav · K dock computer · M map · J jump · C chart',
   docked:
-    'L launch · T market · O outfitting · R refuel · H repair · M galaxy map · C system chart',
+    'L launch · T market · O outfitting · N news · W wait · R refuel · H repair · M map · C chart',
+  news: '1–3 choose source · ESC back',
   market: '↑/↓ select · B buy · S sell · SHIFT ×10 · X sell all · ESC back',
   outfit: '1–3 buy upgrade · ESC back',
-  map: 'DRAG pan · WHEEL zoom · CLICK target · J jump · C chart · H home · G galaxy · / find · M close',
+  map: 'DRAG pan · WHEEL zoom · CLICK target · J jump · C chart · L layer · H home · G galaxy · / find · M close',
 }
 
 async function boot() {
+  // armed now so the very first key press (even on the title screen) starts it
   createMusic()
 
+  // canvas text needs the fonts in memory before the first frame
   await Promise.all([
     document.fonts.load('16px VT323'),
     document.fonts.load('16px "Share Tech Mono"'),
@@ -73,12 +85,23 @@ async function boot() {
   if (choice === 'continue' && saved) {
     galaxy = createGalaxy(saved.seed)
     state = { ...createState(galaxy), ...saved }
+    if (saved.sim?.systems) state.sim = restoreSim(galaxy, saved.sim)
+    else startSim(galaxy, state) // a save from before the living galaxy
   } else {
     galaxy = createGalaxy(seedFromUrl() ?? randomSeed())
     state = createState(galaxy)
-    save(state)
+    startSim(galaxy, state)
+    save({ ...state, sim: serialiseSim(galaxy, state.sim) })
   }
   startGame(galaxy, state, choice === 'continue')
+}
+
+// A new galaxy doesn't start frozen: run some history first, so there are
+// wars brewing, famines under way and news to read on day one
+function startSim(galaxy, state) {
+  state.sim = createSim(galaxy, forkRng(galaxy.seed, 'sim-init'))
+  state.simDay = state.day - TUNING.warmup
+  advanceTo(galaxy, state, state.day)
 }
 
 function startGame(galaxy, state, resumed) {
@@ -90,6 +113,8 @@ function startGame(galaxy, state, resumed) {
   let overlay = null // null | 'map' | 'chart'
   let chartReturn = null
   let jumping = false
+
+  // ---------- scenes ----------
 
   const flight = createFlightScene({
     canvas: $('space'),
@@ -122,6 +147,8 @@ function startGame(galaxy, state, resumed) {
     },
   })
 
+  // ---------- panels ----------
+
   const status = createStatusPanel($('status'), { onSearch: search })
   const target = createTargetPanel($('target'), {
     onJump: () => doJump(),
@@ -136,12 +163,57 @@ function startGame(galaxy, state, resumed) {
     map: openMap,
     chart: () => openChart(current()),
     absolve: doAbsolve,
+    wait: () => doWait(1),
     buy: (id, n) => trade('buy', id, n),
     sell: (id, n) => trade('sell', id, n),
     upgrade: (id) => doUpgrade(id),
   })
 
   const current = () => galaxy.systems[state.location]
+
+  const persist = () => save({ ...state, sim: serialiseSim(galaxy, state.sim) })
+
+  // Bring the galaxy up to today. Returns the fresh news.
+  function runSim() {
+    const { news, territoryChanged } = advanceTo(galaxy, state, state.day)
+    if (territoryChanged) {
+      map.rebuildTerritory()
+      map.refresh()
+    }
+    return news
+  }
+
+  // the most important fresh stories from the local source, into the comms log
+  function headlines(news, max = 2) {
+    const here = current()
+    const source = here.owner
+    const near = (n) => {
+      if (n.systemId === null) return true
+      const s = galaxy.systems[n.systemId]
+      return Math.hypot(s.x - here.x, s.y - here.y) < 25
+    }
+    news
+      .filter((n) => n.source === source && (n.importance >= 2 || near(n)))
+      .sort((a, b) => b.importance - a.importance)
+      .slice(0, max)
+      .forEach((n) =>
+        comms.push(
+          `[${SOURCES[n.source].short}] ${n.text}`,
+          n.importance >= 3 ? 'warn' : '',
+        ),
+      )
+  }
+
+  function doWait(days = 1) {
+    if (!flight.isDocked()) return
+    state.day += days
+    const news = runSim()
+    recordPrices(galaxy, state, current())
+    persist()
+    comms.push(days === 1 ? 'A DAY PASSES' : `${days} DAYS PASS`)
+    headlines(news)
+    syncUi()
+  }
 
   function syncUi() {
     const isDocked = flight.isDocked()
@@ -170,7 +242,7 @@ function startGame(galaxy, state, resumed) {
   }
 
   function renderMapPanels() {
-    status.render(state, galaxy)
+    status.render(state, galaxy, map.layer)
     renderTarget()
   }
 
@@ -206,6 +278,8 @@ function startGame(galaxy, state, resumed) {
       <div class="dim">${regionLabel(s)}${s.inhabited ? ` · ${esc(s.government)}` : ' · uninhabited'}</div>
       ${s.capital ? `<div class="bright">Throne world of the ${esc(f.name)}</div>` : ''}`
   }
+
+  // ---------- flight events ----------
 
   events.on('hud', (info) => {
     if (overlay !== null || info.docked) return
@@ -244,7 +318,7 @@ function startGame(galaxy, state, resumed) {
       )
     }
     recordPrices(galaxy, state, system)
-    save(state)
+    persist()
     syncUi()
   })
 
@@ -256,7 +330,7 @@ function startGame(galaxy, state, resumed) {
       flight.enter('docked')
       map.refresh()
       map.setSelected(null)
-      save(state)
+      persist()
       comms.push(
         `INSURERS REBUILT YOUR SHIP · ${formatCredits(INSURANCE_FEE)} DEDUCTED`,
         'warn',
@@ -265,12 +339,14 @@ function startGame(galaxy, state, resumed) {
     }, 3200)
   })
 
+  // ---------- actions ----------
+
   function doLaunch() {
     if (!flight.isDocked()) return
     flight.launch()
     docked.reset()
     state.docked = false
-    save(state)
+    persist()
     renderBanner()
     comms.push(launchLine(current()))
     syncUi()
@@ -287,8 +363,12 @@ function startGame(galaxy, state, resumed) {
     comms.push(
       `${side === 'buy' ? 'BOUGHT' : 'SOLD'} ${qty}T ${COMMODITY[id].name.toUpperCase()}`,
     )
+    if (side === 'sell') {
+      const effect = applySale(system, id, qty)
+      if (effect) comms.push(effect, 'warn')
+    }
     recordPrices(galaxy, state, system)
-    save(state)
+    persist()
     syncUi()
   }
 
@@ -297,7 +377,7 @@ function startGame(galaxy, state, resumed) {
     if (!item || !buyUpgrade(state, current(), item)) return
     comms.push(`INSTALLED ${item.name.toUpperCase()}`)
     map.refresh()
-    save(state)
+    persist()
     syncUi()
   }
 
@@ -305,7 +385,7 @@ function startGame(galaxy, state, resumed) {
     if (current().owner !== 'nekhet') return
     if (buyAbsolution(state)) {
       comms.push('ABSOLUTION GRANTED · YOUR SINS ARE WEIGHED AND FORGIVEN')
-      save(state)
+      persist()
       syncUi()
     }
   }
@@ -316,7 +396,7 @@ function startGame(galaxy, state, resumed) {
     if (amount > 0.01) {
       comms.push(`REFUELLED ${amount.toFixed(1)} LY`)
       map.refresh()
-      save(state)
+      persist()
       syncUi()
     }
   }
@@ -326,7 +406,7 @@ function startGame(galaxy, state, resumed) {
     const amount = repair(state)
     if (amount > 0.01) {
       comms.push(`HULL REPAIRED ${Math.round(amount)}%`)
-      save(state)
+      persist()
       syncUi()
     }
   }
@@ -363,6 +443,8 @@ function startGame(galaxy, state, resumed) {
     )
   }
 
+  let jumpNews = []
+
   async function doJump() {
     const t = map.getSelected()
     if (jumping) return
@@ -391,17 +473,19 @@ function startGame(galaxy, state, resumed) {
     await playHyperspace($('fx'), {
       onFlash() {
         const d = jump(galaxy, state, t)
+        jumpNews = runSim()
         map.setSelected(null)
         map.refresh()
         flight.enter('hyperspace')
         flight.start()
-        save(state)
+        persist()
         comms.push(`JUMP COMPLETE · ${d.toFixed(1)} LY`)
       },
     })
     renderBanner()
     syncUi()
     arrivalMessage(t)
+    headlines(jumpNews)
     jumping = false
   }
 
@@ -437,6 +521,8 @@ function startGame(galaxy, state, resumed) {
     document.activeElement.blur()
   }
 
+  // ---------- keys ----------
+
   window.addEventListener('keydown', (e) => {
     if (jumping || e.repeat) return
     if (e.target.tagName === 'INPUT') {
@@ -469,6 +555,10 @@ function startGame(galaxy, state, resumed) {
       if (k === 'c') openChart(map.getSelected() ?? current())
       if (k === 'h') map.centreOn(current(), { zoom: 9 })
       if (k === 'g') map.overview()
+      if (k === 'l') {
+        map.cycleLayer()
+        renderMapPanels()
+      }
       if (k === '=' || k === '+') map.zoomBy(1.25)
       if (k === '-') map.zoomBy(0.8)
       if (k === '/') {
@@ -493,6 +583,15 @@ function startGame(galaxy, state, resumed) {
         }
         return
       }
+      if (docked.view === 'news') {
+        const src = Object.keys(SOURCES)[Number(k) - 1]
+        if (src) docked.setSource(src)
+        if (k === 'escape' || k === 'n') {
+          docked.setView('services')
+          syncUi()
+        }
+        return
+      }
       if (docked.view === 'outfit') {
         const item = OUTFITTING[Number(k) - 1]
         if (item) doUpgrade(item.id)
@@ -511,6 +610,11 @@ function startGame(galaxy, state, resumed) {
         docked.setView('outfit')
         syncUi()
       }
+      if (k === 'n') {
+        docked.setView('news')
+        syncUi()
+      }
+      if (k === 'w') doWait(e.shiftKey ? 5 : 1)
       if (k === 'r') doRefuel()
       if (k === 'h') doRepair()
       if (k === 'a') doAbsolve()
@@ -560,6 +664,8 @@ function startGame(galaxy, state, resumed) {
     }
   })
 
+  // ---------- go ----------
+
   flight.enter(state.docked ? 'docked' : 'hyperspace')
   state.docked = flight.isDocked()
   if (state.docked) recordPrices(galaxy, state, current())
@@ -577,6 +683,7 @@ function startGame(galaxy, state, resumed) {
     `${state.docked ? 'DOCKED AT' : 'HOLDING AT'} ${(state.docked ? flight.space().station.name : displayName(here)).toUpperCase()} · ${regionLabel(here).toUpperCase()}`,
   )
 
+  // console handle for poking around during development
   window.apiru = { galaxy, state, flight, stats: galaxy.stats }
 }
 

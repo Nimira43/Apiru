@@ -1,13 +1,16 @@
+// Docking computer. Flies the player round to the approach lane, matches the
+// station's spin, lines up nose-first and eases into the slot. It drives the
+// ship's velocity directly (computer-smooth), within the ship's turn rate.
 import { clamp } from '../core/math.js'
 import { SHIP, STATION } from './constants.js'
 import { toLocal, surfaceVelocity, approachPoint } from './station.js'
 
-const LANE = 650 
-const ACCEL = 320 
+const LANE = 650 // distance in front of the slot mouth to line up at
+const ACCEL = 320 // u/s² the computer allows itself
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 
 export function createAutodock() {
-  let phase = 'approach' 
+  let phase = 'approach' // 'approach' | 'align'
 
   return {
     reset() {
@@ -18,11 +21,12 @@ export function createAutodock() {
     },
     step(p, st, dt) {
       const inward = st.angle + Math.PI
-      let want 
+      let want // desired velocity
       let heading
 
       if (phase === 'approach') {
         let target = approachPoint(st, LANE)
+        // don't fly through the station: circle round it first
         const pa = Math.atan2(p.y - st.y, p.x - st.x)
         const ta = Math.atan2(target.y - st.y, target.x - st.x)
         const gap = wrapAngle(ta - pa)
@@ -43,12 +47,13 @@ export function createAutodock() {
         heading = d > 180 ? Math.atan2(dy, dx) : inward
         if (Math.abs(gap) <= 0.45 && d < 70) phase = 'align'
       } else {
+        // hold on the lane, co-rotating; once lined up, glide in
         const local = toLocal(st, p.x, p.y)
         const sv = surfaceVelocity(st, p.x, p.y)
         const err = wrapAngle(p.angle - inward)
         const ox = Math.cos(st.angle)
         const oy = Math.sin(st.angle)
-        const lx = -oy 
+        const lx = -oy // station-local +y in world space
         const ly = ox
         const lateral = -local.y * 2
         const inSpeed = Math.abs(err) < 0.1 ? 60 : 0

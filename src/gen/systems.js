@@ -27,18 +27,32 @@ function rollEconomy(rng, tech) {
   )
 }
 
+// Draws in the same order as before, so existing galaxies are unchanged.
+// The rolls are kept on the system so the simulation can recompute the target.
 function rollStability(rng, s) {
+  s.indepBase =
+    !s.capital && s.owner === 'independent' && s.government !== 'Anarchy'
+      ? rng.int(45, 70)
+      : 55
+  s.stabNoise = rng.float(-8, 8)
+  return Math.round(clamp(targetStability(s), 5, 99))
+}
+
+// Where a world's stability settles given who rules it and how. The simulation
+// uses this as the level stability drifts back towards.
+export function targetStability(s) {
   let base
-  if (s.capital) base = 95
+  if (s.capital && s.owner === s.capital) base = 95
   else if (s.owner === 'independent')
-    base = s.government === 'Anarchy' ? 25 : rng.int(45, 70)
+    base = s.government === 'Anarchy' ? 25 : (s.indepBase ?? 55)
   else base = { core: 85, province: 72, border: 55 }[s.region] ?? 65
 
+  // a world ruled by people who didn't found it remembers
   const founders = cultureFaction(s.heritage)
   if (s.owner !== 'independent' && founders.id !== s.owner)
     base -= founders.id === 'independent' ? 10 : 25
 
-  return Math.round(clamp(base + rng.float(-8, 8), 5, 99))
+  return base + (s.stabNoise ?? 0)
 }
 
 function rollPopulation(rng, s) {
@@ -46,6 +60,8 @@ function rollPopulation(rng, s) {
   return Math.max(0.01, Math.pow(rng.float(0.05, 1), 2) * (2 + s.tech * 0.8))
 }
 
+// Cheap per-system data for EVERY system: the simulation needs all of it up front.
+// Planets and moons stay lazy (see planets.js).
 export function populateSystems(rng, systems, nextName, nextCode) {
   for (const s of systems) {
     const imperial = s.owner !== 'independent'
@@ -56,6 +72,7 @@ export function populateSystems(rng, systems, nextName, nextCode) {
     else if (s.region === 'wilds') settle -= 0.08
     s.inhabited = Boolean(s.capital) || rng.chance(clamp(settle, 0.03, 0.95))
 
+    // survey catalogue code, filed by whoever charted the region
     s.designation = nextCode(FACTIONS[s.owner].culture)
 
     if (!s.inhabited) {

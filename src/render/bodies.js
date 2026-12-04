@@ -3,6 +3,9 @@ import { rgba, shade, glowSprite } from './colour.js'
 import { drawSurface, drawRing, drawMoonBody } from './planets.js'
 import { STATION } from '../flight/constants.js'
 
+// All functions draw in world coordinates (the caller has applied the camera).
+// pixel = world units per screen pixel.
+
 export function drawStar(ctx, star, time) {
   const { x, y, r, colour } = star
   const pulse = 1 + Math.sin(time * 1.3) * 0.015
@@ -28,7 +31,7 @@ export function drawStar(ctx, star, time) {
 
 export function drawPlanet(ctx, body, time) {
   const { x, y, r, data } = body
-  const light = Math.atan2(-y, -x) 
+  const light = Math.atan2(-y, -x) // towards the star at the origin
   if (data.rings) drawRing(ctx, x, y, r, data, true)
   drawSurface(ctx, data, x, y, r, light, time * 0.02)
   if (data.rings) drawRing(ctx, x, y, r, data, false)
@@ -81,6 +84,7 @@ function octagon(ctx, r) {
   ctx.closePath()
 }
 
+// Octagonal station with a docking slot cut along local +x
 export function drawStation(ctx, st, time, pixel, { cleared = false } = {}) {
   const s = STATION_STYLES[st.faction] ?? STATION_STYLES.independent
   const R = STATION.radius
@@ -91,6 +95,7 @@ export function drawStation(ctx, st, time, pixel, { cleared = false } = {}) {
   ctx.translate(st.x, st.y)
   ctx.rotate(st.angle)
 
+  // hull
   octagon(ctx, R)
   ctx.fillStyle = s.hull
   ctx.fill()
@@ -98,6 +103,7 @@ export function drawStation(ctx, st, time, pixel, { cleared = false } = {}) {
   ctx.lineWidth = lw * 1.5
   ctx.stroke()
 
+  // structural rings and spokes
   ctx.lineWidth = lw
   ctx.globalAlpha = 0.7
   octagon(ctx, R * 0.72)
@@ -111,12 +117,14 @@ export function drawStation(ctx, st, time, pixel, { cleared = false } = {}) {
   ctx.stroke()
   ctx.globalAlpha = 1
 
+  // hub
   ctx.fillStyle = s.inner
   ctx.beginPath()
   ctx.arc(0, 0, R * 0.26, 0, TAU)
   ctx.fill()
   ctx.stroke()
 
+  // slot: a dark channel from the rim to the bay
   ctx.fillStyle = '#000'
   ctx.fillRect(
     R * STATION.slotDepth,
@@ -127,6 +135,7 @@ export function drawStation(ctx, st, time, pixel, { cleared = false } = {}) {
   ctx.strokeStyle = s.line
   ctx.strokeRect(R * STATION.slotDepth, -W, R * (1 - STATION.slotDepth), W * 2)
 
+  // slot lights chase inward when docking is cleared
   ctx.globalCompositeOperation = 'lighter'
   const lights = 6
   for (let i = 0; i < lights; i++) {
@@ -146,6 +155,7 @@ export function drawStation(ctx, st, time, pixel, { cleared = false } = {}) {
     }
   }
 
+  // corner beacons
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * TAU + TAU / 16
     ctx.globalAlpha = 0.5 + 0.5 * Math.sin(time * 2 + i)

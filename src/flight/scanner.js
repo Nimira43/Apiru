@@ -12,6 +12,7 @@ export const formatDistance = (d) =>
       ? `${(d / 1000).toFixed(1)}K`
       : `${Math.round(d)}`
 
+// Heading-up radar at the bottom centre of the screen
 export function drawScanner(
   ctx,
   w,
@@ -21,7 +22,7 @@ export function drawScanner(
   const cx = w / 2
   const cy = h - RADIUS - 46
   const range = cruising ? SCANNER_RANGE.cruise : SCANNER_RANGE.normal
-  const rot = -player.angle - Math.PI / 2 
+  const rot = -player.angle - Math.PI / 2 // so the ship's nose points up
 
   ctx.save()
   ctx.fillStyle = 'rgba(1, 9, 4, 0.82)'
@@ -44,6 +45,7 @@ export function drawScanner(
   ctx.lineTo(cx, cy + RADIUS)
   ctx.stroke()
 
+  // clip blips to the dish
   ctx.beginPath()
   ctx.arc(cx, cy, RADIUS - 1, 0, TAU)
   ctx.clip()
@@ -61,6 +63,7 @@ export function drawScanner(
       rx /= d
       ry /= d
     }
+    // gentle compression so near contacts aren't crammed into the centre
     const k =
       Math.sqrt(Math.min(1, Math.hypot(rx, ry))) / (Math.hypot(rx, ry) || 1)
     return {
@@ -70,6 +73,7 @@ export function drawScanner(
     }
   }
 
+  // bodies
   for (const b of [space.star, ...space.bodies]) {
     const p = project(b.x, b.y, b.kind === 'star' || b.mainWorld)
     if (!p) continue
@@ -85,12 +89,14 @@ export function drawScanner(
     ctx.fill()
   }
 
+  // station
   if (space.station) {
     const p = project(space.station.x, space.station.y, true)
     ctx.strokeStyle = PHOSPHOR.green
     ctx.strokeRect(p.x - 3, p.y - 3, 6, 6)
   }
 
+  // ships: faction-coloured triangles pointing along their heading
   for (const s of ships) {
     const p = project(s.x, s.y)
     if (!p) continue
@@ -104,6 +110,7 @@ export function drawScanner(
     ctx.fill()
   }
 
+  // nav target bracket
   if (nav) {
     const p = project(nav.x, nav.y, true)
     ctx.strokeStyle = PHOSPHOR.bright
@@ -112,6 +119,7 @@ export function drawScanner(
   }
   ctx.restore()
 
+  // you
   ctx.fillStyle = PHOSPHOR.green
   ctx.beginPath()
   ctx.moveTo(cx, cy - 6)
@@ -126,6 +134,7 @@ export function drawScanner(
   ctx.fillText(`RANGE ${formatDistance(range)}`, cx, cy + RADIUS + 14)
 }
 
+// Bracket the nav target on screen, or point at it from the screen edge
 export function drawNavMarker(ctx, w, h, cam, player, nav) {
   if (!nav) return
   const sx = (nav.x - cam.x) * cam.zoom + w / 2
@@ -161,8 +170,10 @@ export function drawNavMarker(ctx, w, h, cam, player, nav) {
     return
   }
 
+  // off screen: arrow on the edge
   const a = Math.atan2(sy - h / 2, sx - w / 2)
   const ex = clamp(w / 2 + Math.cos(a) * w, margin, w - margin)
+  // keep clear of the system banner (top left) and the HUD (bottom)
   const ey = clamp(h / 2 + Math.sin(a) * h, 110, h - 200)
   ctx.save()
   ctx.translate(ex, ey)

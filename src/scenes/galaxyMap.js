@@ -2,18 +2,19 @@ import { TAU, clamp } from '../core/math.js'
 import { FACTIONS, EMPIRES } from '../data/factions.js'
 import { GALAXY_RADIUS } from '../gen/galaxy.js'
 import { rgba, glowSprite, PHOSPHOR } from '../render/colour.js'
+import { CONDITIONS } from '../sim/conditions.js'
 
-const PICK_CELL = 4 
+const PICK_CELL = 4 // ly
 const MIN_ZOOM = 1.2
 const MAX_ZOOM = 48
-const TERRITORY_SCALE = 4 
-const TERRITORY_RADIUS = 7 
+const TERRITORY_SCALE = 4 // px per ly in the cached territory image
+const TERRITORY_RADIUS = 7 // ly of influence drawn around each owned system
 
 export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
   const ctx = canvas.getContext('2d')
   const { systems } = galaxy
   const cam = { x: 0, y: 0, zoom: 7 }
-  let goal = null 
+  let goal = null // smooth camera target
   let w = 0
   let h = 0
   let dpr = 1
@@ -23,9 +24,13 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
   let running = false
   let raf = 0
 
-  const territory = buildTerritory()
+  let territory = buildTerritory()
+  let layer = 'territory' // 'territory' | 'stability' | 'events'
   const pickGrid = buildPickGrid()
 
+  // ---------- caches ----------
+
+  // Flat faction fills with a brighter rim, rendered once at world scale
   function buildTerritory() {
     const pad = 20
     const S = TERRITORY_SCALE
@@ -56,6 +61,7 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
       g.globalAlpha = 0.1
       g.drawImage(layer, 0, 0)
 
+      // rim: the union minus a slightly smaller union
       lg.globalCompositeOperation = 'destination-out'
       fill(TERRITORY_RADIUS - 0.45)
       g.globalAlpha = 0.4
@@ -74,6 +80,8 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
     }
     return grid
   }
+
+  // ---------- coordinates ----------
 
   const sx = (x) => (x - cam.x) * cam.zoom + w / 2
   const sy = (y) => (y - cam.y) * cam.zoom + h / 2
@@ -103,6 +111,8 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
     return best
   }
 
+  // ---------- drawing ----------
+
   function drawGrid() {
     const step = cam.zoom >= 6 ? 10 : cam.zoom >= 2.5 ? 25 : 50
     const x0 = Math.floor(wx(0) / step) * step
@@ -121,6 +131,93 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
       ctx.lineTo(w, py)
     }
     ctx.stroke()
+  }
+
+  // green when calm, amber when restless, red when collapsing
+  function stabilityColour(v) {
+    if (v >= 65) return '#33ff66'
+    if (v >= 45) return '#c8ff4a'
+    if (v >= 30) return '#ffb000'
+    return '#ff4a3d'
+  }
+
+  function drawStabilityLayer() {
+    const r = clamp(cam.zoom * 2.4, 3, 18)
+    ctx.globalCompositeOperation = 'lighter'
+    for (const s of systems) {
+      if (!s.inhabited) continue
+      const x = sx(s.x)
+      const y = sy(s.y)
+      if (x < -30 || y < -30 || x > w + 30 || y > h + 30) continue
+      ctx.globalAlpha = 0.55
+      ctx.drawImage(
+        glowSprite(stabilityColour(s.stability)),
+        x - r * 2,
+        y - r * 2,
+        r * 4,
+        r * 4,
+      )
+    }
+    ctx.globalAlpha = 1
+    ctx.globalCompositeOperation = 'source-over'
+  }
+
+  function drawMarker(shape, x, y, size, colour) {
+    ctx.strokeStyle = colour
+    ctx.fillStyle = colour
+    ctx.lineWidth = 1.6
+    ctx.beginPath()
+    if (shape === 'ring') ctx.arc(x, y, size, 0, TAU)
+    else if (shape === 'x') {
+      ctx.moveTo(x - size, y - size)
+      ctx.lineTo(x + size, y + size)
+      ctx.moveTo(x + size, y - size)
+      ctx.lineTo(x - size, y + size)
+    } else if (shape === 'cross') {
+      ctx.moveTo(x - size, y)
+      ctx.lineTo(x + size, y)
+      ctx.moveTo(x, y - size)
+      ctx.lineTo(x, y + size)
+    } else if (shape === 'triangle') {
+      ctx.moveTo(x, y - size)
+      ctx.lineTo(x + size, y + size * 0.8)
+      ctx.lineTo(x - size, y + size * 0.8)
+      ctx.closePath()
+    } else if (shape === 'up') {
+      ctx.moveTo(x - size, y + size * 0.5)
+      ctx.lineTo(x, y - size * 0.7)
+      ctx.lineTo(x + size, y + size * 0.5)
+    } else if (shape === 'sun') {
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * TAU
+        ctx.moveTo(x + Math.cos(a) * size * 0.4, y + Math.sin(a) * size * 0.4)
+        ctx.lineTo(x + Math.cos(a) * size * 1.1, y + Math.sin(a) * size * 1.1)
+      }
+    }
+    ctx.stroke()
+  }
+
+  function drawEventsLayer(t) {
+    const size = clamp(cam.zoom * 0.8, 4, 8)
+    const pulse = 0.65 + Math.sin(t * 3) * 0.35
+    for (const s of systems) {
+      if (!s.conditions?.length) continue
+      const x = sx(s.x)
+      const y = sy(s.y)
+      if (x < -30 || y < -30 || x > w + 30 || y > h + 30) continue
+      s.conditions.forEach((c, i) => {
+        const m = CONDITIONS[c.type].marker
+        ctx.globalAlpha = pulse
+        drawMarker(
+          m.shape,
+          x + (i - (s.conditions.length - 1) / 2) * size * 2.6,
+          y - size * 2.2,
+          size,
+          m.colour,
+        )
+      })
+    }
+    ctx.globalAlpha = 1
   }
 
   function drawTerritory() {
@@ -143,6 +240,7 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
     ctx.stroke()
     ctx.restore()
 
+    // faint lanes to every system within range
     ctx.strokeStyle = 'rgba(51, 255, 102, 0.14)'
     ctx.beginPath()
     for (const id of reachable) {
@@ -175,6 +273,7 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
     ctx.globalAlpha = 1
     ctx.globalCompositeOperation = 'source-over'
 
+    // allegiance rings round inhabited worlds, crowns on throne worlds
     for (const s of systems) {
       if (!s.inhabited) continue
       const x = sx(s.x)
@@ -203,6 +302,8 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
     }
   }
 
+  // Labels are placed in priority order and skipped if they'd overlap one already
+  // drawn, so dense regions stay readable at any zoom
   function drawLabels(here) {
     const showNames = cam.zoom >= 5
     const showCodes = cam.zoom >= 18
@@ -282,6 +383,7 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
   }
 
   function drawMarkers(t, here) {
+    // route to the selected target
     if (selected && selected !== here) {
       const d = Math.hypot(selected.x - here.x, selected.y - here.y)
       const inRange = reachable.has(selected.id)
@@ -305,6 +407,7 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
       ctx.fillText(`${d.toFixed(1)} LY`, (x0 + x1) / 2, (y0 + y1) / 2 - 4)
     }
 
+    // you are here
     brackets(sx(here.x), sy(here.y), 11, PHOSPHOR.green)
 
     if (hovered && hovered !== selected && hovered !== here) {
@@ -315,6 +418,7 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
       ctx.stroke()
     }
 
+    // rotating target reticle
     if (selected && selected !== here) {
       const x = sx(selected.x)
       const y = sy(selected.y)
@@ -359,10 +463,17 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
     ctx.fillStyle = '#010402'
     ctx.fillRect(0, 0, w, h)
     drawGrid()
-    drawTerritory()
+    if (layer === 'territory') drawTerritory()
+    else {
+      ctx.globalAlpha = 0.35
+      drawTerritory()
+      ctx.globalAlpha = 1
+    }
+    if (layer === 'stability') drawStabilityLayer()
     drawRange(here)
     drawStars()
     drawLabels(here)
+    if (layer === 'events') drawEventsLayer(t)
     drawMarkers(t, here)
   }
 
@@ -370,6 +481,8 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
     draw(now)
     if (running) raf = requestAnimationFrame(loop)
   }
+
+  // ---------- input ----------
 
   let drag = null
 
@@ -435,6 +548,8 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
     cam.y = before.y - (py - h / 2) / cam.zoom
   }
 
+  // ---------- lifecycle ----------
+
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2)
     w = window.innerWidth
@@ -476,6 +591,21 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
       cancelAnimationFrame(raf)
     },
     refresh,
+    // borders moved: redraw the cached territory image
+    rebuildTerritory() {
+      territory = buildTerritory()
+    },
+    cycleLayer() {
+      layer = {
+        territory: 'stability',
+        stability: 'events',
+        events: 'territory',
+      }[layer]
+      return layer
+    },
+    get layer() {
+      return layer
+    },
     setSelected,
     getSelected: () => selected,
     isReachable: (s) => reachable.has(s.id),

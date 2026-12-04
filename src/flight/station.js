@@ -1,6 +1,8 @@
 import { STATION } from './constants.js'
 import { hashString } from '../core/rng.js'
 
+// ---------- naming and voice ----------
+
 export function stationName(system) {
   if (system.capital === 'ashkur') return 'Ashkur High Bastion'
   if (system.capital === 'nekhet') return 'Great Sanctum of Nekhet'
@@ -45,6 +47,9 @@ export function welcomeLine(system, day) {
 
 export const launchLine = (system) => LAUNCH[system.owner]
 
+// ---------- geometry ----------
+
+// Station-local frame: origin at the hub, the slot points along +x
 export function toLocal(st, x, y) {
   const dx = x - st.x
   const dy = y - st.y
@@ -59,15 +64,18 @@ export function toWorld(st, lx, ly) {
   return { x: st.x + lx * c - ly * s, y: st.y + lx * s + ly * c }
 }
 
+// Velocity of the station's rotating structure at a world point
 export function surfaceVelocity(st, x, y) {
   return { x: -st.spin * (y - st.y), y: st.spin * (x - st.x) }
 }
 
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 
+// Resolve the player against the station. Mutates the ship's position and
+// velocity on contact. Returns { docked } or { impact } (relative speed) or null.
 export function stationContact(st, ship, shipRadius) {
   const R = STATION.radius
-  const hull = R * 0.93 
+  const hull = R * 0.93 // inscribed radius of the octagon, near enough
   const W = STATION.slotHalfWidth
   const local = toLocal(st, ship.x, ship.y)
   const d = Math.hypot(local.x, local.y)
@@ -79,6 +87,7 @@ export function stationContact(st, ship, shipRadius) {
   const inSlot = local.x > R * STATION.slotDepth && Math.abs(local.y) < W
 
   if (inSlot) {
+    // facing inward along -x of the station frame?
     const heading = wrapAngle(ship.angle - st.angle - Math.PI)
     if (local.x < R * STATION.bay) {
       if (
@@ -86,9 +95,11 @@ export function stationContact(st, ship, shipRadius) {
         Math.abs(heading) <= STATION.dockAngle
       )
         return { docked: true }
+      // came in too hot or sideways: thrown back out of the slot
       bounce(st, ship, sv, { x: 1, y: 0 }, 0.5)
       return { impact: relSpeed }
     }
+    // scraping the slot walls
     if (Math.abs(local.y) > W - shipRadius * 0.8) {
       const side = Math.sign(local.y)
       const pushed = toWorld(st, local.x, side * (W - shipRadius * 0.8))
@@ -105,6 +116,7 @@ export function stationContact(st, ship, shipRadius) {
     return null
   }
 
+  // solid hull: push out along the radius and bounce
   const nx = local.x / (d || 1)
   const ny = local.y / (d || 1)
   const out = toWorld(
@@ -134,6 +146,7 @@ function bounce(st, ship, sv, localNormal, restitution) {
   ship.vy = sv.y + n.y * 80 * restitution
 }
 
+// Where a ship leaving the station appears, and which way it faces
 export function launchPose(st) {
   const p = toWorld(st, STATION.radius * 0.75, 0)
   const sv = surfaceVelocity(st, p.x, p.y)
@@ -146,5 +159,6 @@ export function launchPose(st) {
   }
 }
 
+// A point out in front of the slot mouth: the approach lane
 export const approachPoint = (st, distance) =>
   toWorld(st, STATION.radius + distance, 0)

@@ -1,3 +1,4 @@
+// Ship upgrades. minTech: the lowest tech level that sells it.
 export const OUTFITTING = [
   {
     id: 'cargoRacks',

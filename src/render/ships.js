@@ -1,3 +1,5 @@
+// Vector hulls, nose pointing along +x. Each faction has a distinct silhouette
+// and colours so you can read a contact before its name comes up.
 import { glowSprite } from './colour.js'
 
 export const HULLS = {
@@ -23,6 +25,7 @@ export const HULLS = {
     flame: '#9dffb4',
     lights: [],
   },
+  // Hegemony: heavy armoured wedge, two red "eyes" at the bow
   ashkur: {
     points: [
       [17, 0],
@@ -57,6 +60,7 @@ export const HULLS = {
       [10, 3, '#ff3b2a'],
     ],
   },
+  // Temple: long and ornate, white and gold with a lapis spine
   nekhet: {
     points: [
       [21, 0],
@@ -86,6 +90,7 @@ export const HULLS = {
       [-14, 11, '#fff1c0'],
     ],
   },
+  // Free traders: boxy, patched, asymmetrical
   independent: {
     points: [
       [13, 0],
@@ -118,6 +123,8 @@ function path(ctx, pts, close = true) {
   if (close) ctx.closePath()
 }
 
+// scale: world units per hull unit (≥ 1, raised when zoomed out so ships stay visible)
+// pixel: world units per screen pixel, so line widths stay crisp at any zoom
 export function drawShip(
   ctx,
   hull,
@@ -134,6 +141,7 @@ export function drawShip(
   ctx.globalAlpha = alpha
   const lw = (1.3 * pixel) / scale
 
+  // engine flame
   if (thrust > 0) {
     const flicker = 0.75 + Math.sin(time * 40) * 0.15 + Math.random() * 0.1
     ctx.globalCompositeOperation = 'lighter'
@@ -152,6 +160,7 @@ export function drawShip(
     ctx.globalAlpha = alpha
   }
 
+  // hull: soft glow pass, then crisp line
   ctx.fillStyle = hull.fill
   path(ctx, hull.points)
   ctx.fill()
@@ -171,6 +180,7 @@ export function drawShip(
     ctx.stroke()
   }
 
+  // running lights
   ctx.globalCompositeOperation = 'lighter'
   for (const [lx, ly, colour] of hull.lights) {
     ctx.globalAlpha = alpha * (0.75 + Math.sin(time * 3 + lx) * 0.25)

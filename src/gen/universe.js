@@ -7,6 +7,8 @@ import { populateSystems } from './systems.js'
 import { generateSystemDetail } from './planets.js'
 import { createNameRegistry, createSurveyRegistry } from './names.js'
 
+// Everything here is rebuilt from the seed and is never saved.
+// Only the simulation's changes to it will ever go into a save file.
 export function createGalaxy(seed) {
   const positions = scatterStars(forkRng(seed, 'scatter'))
   const starRng = forkRng(seed, 'stars')
@@ -60,6 +62,8 @@ export function createGalaxy(seed) {
   }
 }
 
+// The ʿApiru begin in the March: an inhabited, well-connected independent world
+// roughly halfway between the two thrones
 function pickStart(systems, capitals, mainComponent) {
   const mx = (capitals.ashkur.x + capitals.nekhet.x) / 2
   const my = (capitals.ashkur.y + capitals.nekhet.y) / 2

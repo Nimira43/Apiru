@@ -1,3 +1,6 @@
+// Customs inspections on docking. Only imperial stations check, and only
+// contraband matters. Ashkur fines you and never forgets; Nekhet confiscates,
+// marks you a heretic, then sells you forgiveness.
 import { clamp } from '../core/math.js'
 import { COMMODITY, isIllegal } from '../data/commodities.js'
 
@@ -9,7 +12,7 @@ const INSPECTION_CHANCE = {
   'Client Kingdom': 0.35,
 }
 
-export const ABSOLUTION_PRICE = 150 
+export const ABSOLUTION_PRICE = 150 // per recorded offence
 
 export function contrabandFor(state, faction) {
   return Object.entries(state.cargo)
@@ -20,15 +23,17 @@ export function contrabandFor(state, faction) {
 export function inspectionChance(state, s) {
   if (s.owner === 'independent') return 0
   const base = INSPECTION_CHANCE[s.government] ?? 0.5
+  // every past offence makes them look harder
   return clamp(base + state.offences[s.owner] * 0.05, 0, 0.98)
 }
 
+// Runs on docking. Returns null (no inspection), { clean } or { caught, ... }.
 export function inspect(state, s, roll = Math.random()) {
   const contraband = contrabandFor(state, s.owner)
   if (!contraband.length || roll > inspectionChance(state, s)) return null
 
   const record = state.offences[s.owner]
-  const severity = 1.5 * (1 + record * 0.25) 
+  const severity = 1.5 * (1 + record * 0.25) // repeat offenders pay more
   let fine = 0
   for (const { id, qty } of contraband) {
     fine += qty * COMMODITY[id].base * (COMMODITY[id].penalty ?? 1) * severity

@@ -4,12 +4,16 @@ import { displayName } from '../gen/systems.js'
 import { STATION, MASS_LOCK } from './constants.js'
 import { stationName } from './station.js'
 
+// Planet sizes in world units: heavily compressed, but big enough to dwarf a station
 function planetRadius(p) {
   if (p.type === 'rocky') return 900 + p.size * 700
   if (p.type === 'gas giant') return 3500 + (p.size - 6) * 300
   return 2600 + (p.size - 3.4) * 600
 }
 
+// Turn a generated system (planets, orbits in AU) into a flyable top-down layout.
+// Orbits are log-compressed so the whole system is a few seconds apart in cruise.
+// Positions depend on the game day, so worlds drift between visits.
 export function buildSystemSpace(detail, { seed, day }) {
   const { system, planets } = detail
   const rng = forkRng(seed, `space:${system.id}`)
@@ -47,6 +51,7 @@ export function buildSystemSpace(detail, { seed, day }) {
 
     planet.moons.forEach((moon, k) => {
       const mr = moon.large ? rng.float(350, 550) : rng.float(150, 300)
+      // moons sit well outside the station's parking orbit
       const md = r * (planet.rings ? 2.4 : 1.6) + 5000 + k * 1800
       const ma = moon.phase + day * moon.speed * 0.05
       bodies.push({
@@ -88,6 +93,8 @@ export function buildSystemSpace(detail, { seed, day }) {
   return { system, star, bodies, station, all, arrival }
 }
 
+// Hyperspace exit point: near the station if there is one, otherwise near the star,
+// always outside every mass lock
 function findArrival(rng, star, station, all) {
   const anchor = station ?? star
   let dist = station ? 12000 : star.lock + 6000

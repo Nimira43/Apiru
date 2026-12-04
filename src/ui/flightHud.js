@@ -12,10 +12,12 @@ function modeLabel(info) {
   return info.assist ? ['NORMAL', ''] : ['ASSIST OFF', 'warn']
 }
 
+// Flight readouts (bottom left) and the system banner (top left)
 export function createFlightHud(root, banner) {
   return {
     render(info, state) {
       const [mode, modeCls] = modeLabel(info)
+      // cruise speeds span two orders of magnitude, so its bar is logarithmic
       const speedFill =
         info.cruise === 'on'
           ? Math.log(info.speed / CRUISE.min) /

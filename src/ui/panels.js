@@ -2,6 +2,7 @@ import { FACTIONS } from '../data/factions.js'
 import { displayName } from '../gen/systems.js'
 import { typeInto } from './terminal.js'
 import { summariseLog } from '../game/market.js'
+import { CONDITIONS } from '../sim/conditions.js'
 import {
   esc,
   bar,
@@ -16,6 +17,8 @@ import {
 
 const row = (label, value, cls = '') =>
   `<div class="row"><span class="k">${label}</span><span class="v ${cls}">${value}</span></div>`
+
+// ---------- commander status (top left) ----------
 
 export function createStatusPanel(root, { onSearch }) {
   root.innerHTML = `
@@ -37,8 +40,11 @@ export function createStatusPanel(root, { onSearch }) {
   })
 
   return {
-    render(state, galaxy) {
+    render(state, galaxy, layer = 'territory') {
       const here = galaxy.systems[state.location]
+      const stance = state.sim?.stance ?? 'peace'
+      const stanceCls =
+        stance === 'war' ? 'crit' : stance === 'tension' ? 'warn' : ''
       const fuelCls = state.fuel < 2 ? 'crit' : state.fuel < 4 ? 'warn' : ''
       rows.innerHTML =
         row('LOCATION', esc(displayName(here)), 'bright') +
@@ -48,7 +54,10 @@ export function createStatusPanel(root, { onSearch }) {
         row(
           'FUEL',
           `<span class="bar ${fuelCls}">${bar(state.fuel / state.maxFuel)}</span> ${state.fuel.toFixed(1)} LY`,
-        )
+        ) +
+        row('THE THRONES', stance.toUpperCase(), stanceCls) +
+        row('MAP LAYER [L]', layer.toUpperCase(), 'bright') +
+        legend(layer)
     },
     message(text) {
       msg.textContent = text
@@ -59,6 +68,8 @@ export function createStatusPanel(root, { onSearch }) {
     },
   }
 }
+
+// ---------- target system (right) ----------
 
 export function createTargetPanel(root, { onJump, onChart, onClose }) {
   root.addEventListener('click', (e) => {
@@ -90,10 +101,35 @@ export function createTargetPanel(root, { onJump, onChart, onClose }) {
           row('POPULATION', formatPopulation(system.population)),
           row(
             'STABILITY',
-            `<span class="bar">${bar(stab / 100)}</span> ${stab}%`,
+            `<span class="bar">${bar(stab / 100)}</span> ${Math.round(stab)}%`,
             stabilityClass(stab),
           ),
         )
+        if (system.unrest >= 20)
+          rows.push(
+            row(
+              'UNREST',
+              `<span class="bar">${bar(system.unrest / 100)}</span> ${Math.round(system.unrest)}%`,
+              system.unrest >= 50 ? 'crit' : 'warn',
+            ),
+          )
+        if (system.owner !== 'independent' && system.garrison !== undefined)
+          rows.push(
+            row(
+              'GARRISON',
+              `<span class="bar">${bar(system.garrison / 100)}</span> ${Math.round(system.garrison)}`,
+            ),
+          )
+        for (const c of system.conditions ?? [])
+          rows.push(
+            row(
+              CONDITIONS[c.type].label.toUpperCase(),
+              c.until > 900 + state.day
+                ? 'ONGOING'
+                : `${Math.max(1, c.until - state.day)} DAYS`,
+              c.type === 'boom' ? 'bright' : 'warn',
+            ),
+          )
       } else {
         rows.push(row('STATUS', 'Uninhabited · survey record only', 'dim'))
       }
@@ -125,6 +161,18 @@ export function createTargetPanel(root, { onJump, onChart, onClose }) {
   }
 }
 
+// Key for the stability and events layers
+function legend(layer) {
+  if (layer === 'stability')
+    return `<div class="legend"><span style="color:#33ff66">● CALM</span> <span style="color:#c8ff4a">● UNEASY</span> <span style="color:#ffb000">● RESTLESS</span> <span style="color:#ff4a3d">● COLLAPSING</span></div>`
+  if (layer === 'events')
+    return `<div class="legend">${Object.values(CONDITIONS)
+      .map((c) => `<span style="color:${c.marker.colour}">${c.label}</span>`)
+      .join(' · ')}</div>`
+  return ''
+}
+
+// Remembered prices from a past visit, or just what the economy suggests
 function marketIntel(system, state) {
   const entry = state.marketLog[system.id]
   if (!entry)
@@ -140,6 +188,8 @@ function marketIntel(system, state) {
       <div class="dim">IN DEMAND</div>${dear.map((r) => line(r, 'sell')).join('') || '<div class="dim">—</div>'}
     </div>`
 }
+
+// ---------- comms log (bottom left) ----------
 
 export function createComms(root, { max = 5 } = {}) {
   const queue = []

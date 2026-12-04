@@ -3,6 +3,8 @@ import { TAU, easeIn } from '../core/math.js'
 const DURATION = 1900
 const FLASH_AT = 0.72
 
+// Witch-space tunnel: streaks accelerate outward, a white flash, then fade.
+// onFlash fires under cover of the flash, which is when the jump really happens.
 export function playHyperspace(canvas, { onFlash } = {}) {
   const ctx = canvas.getContext('2d')
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -57,6 +59,7 @@ export function playHyperspace(canvas, { onFlash } = {}) {
           flashed = true
           onFlash?.()
         }
+        // after the flash the tunnel is gone: fade the white out over the new map
         const f = 1 - (p - FLASH_AT) / (1 - FLASH_AT)
         ctx.clearRect(0, 0, w, h)
         ctx.fillStyle = `rgba(210, 255, 225, ${f})`

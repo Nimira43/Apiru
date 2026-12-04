@@ -2,10 +2,32 @@ import { TAU, clamp } from '../core/math.js'
 import { STATION } from './constants.js'
 import { toLocal, launchPose, approachPoint } from './station.js'
 
-const MAX_RANGE = 70000 
+const MAX_RANGE = 70000 // beyond this from the station, ships vanish and relaunch later
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 
+// Who flies here: mostly the owner's ships, plus traders, plus patrols in the March
 function factionMix(system) {
+  const hot = system.conditions?.some((c) =>
+    ['warzone', 'crusade', 'rebellion'].includes(c.type),
+  )
+  if (hot) {
+    // fighting draws the military in: both empires near the front, the owner elsewhere
+    if (system.conditions.some((c) => c.type === 'warzone'))
+      return [
+        ['ashkur', 5],
+        ['nekhet', 5],
+        ['independent', 1],
+      ]
+    if (system.conditions.some((c) => c.type === 'crusade'))
+      return [
+        ['nekhet', 7],
+        ['independent', 3],
+      ]
+    return [
+      [system.owner === 'independent' ? 'independent' : system.owner, 7],
+      ['independent', 3],
+    ]
+  }
   if (system.region === 'march')
     return [
       ['independent', 6],
@@ -27,11 +49,19 @@ function factionMix(system) {
 export function createTraffic(space, rng) {
   const { system, station, bodies } = space
   const ships = []
-  const pending = [] 
+  const pending = [] // { at } relaunch times
   let time = 0
 
+  const busy = system.conditions?.some((c) =>
+    ['warzone', 'crusade', 'rebellion'].includes(c.type),
+  )
   const count = station
-    ? clamp(Math.round(2 + system.tech * 0.35 + system.population * 0.25), 2, 9)
+    ? clamp(
+        Math.round(2 + system.tech * 0.35 + system.population * 0.25) +
+          (busy ? 3 : 0),
+        2,
+        12,
+      )
     : rng.chance(0.4)
       ? 1
       : 0
@@ -63,12 +93,13 @@ export function createTraffic(space, rng) {
       maxSpeed: rng.float(170, 260),
       thrust: 0,
       dest: null,
-      phase: 'cruise', 
+      phase: 'cruise', // 'cruise' | 'approach' | 'entering'
     }
     ship.dest = pickDestination(ship)
     return ship
   }
 
+  // initial population, scattered around the station or star
   const centre = station ?? space.star
   for (let i = 0; i < count; i++) {
     const a = rng.float(0, TAU)
@@ -111,7 +142,7 @@ export function createTraffic(space, rng) {
         steer(ship, station.x, station.y, dt, 60)
         ship.speed = Math.min(ship.speed, 90)
         const local = toLocal(station, ship.x, ship.y)
-        return local.x < STATION.radius * STATION.bay 
+        return local.x < STATION.radius * STATION.bay // docked: remove
       }
       const lane = approachPoint(station, 600)
       if (steer(ship, lane.x, lane.y, dt, 60) < 250) ship.phase = 'entering'
@@ -135,6 +166,7 @@ export function createTraffic(space, rng) {
           pending.push({ at: time + rng.float(4, 14) })
         }
       }
+      // relaunch from the station (or drift in from nowhere if there isn't one)
       for (let i = pending.length - 1; i >= 0; i--) {
         if (time < pending[i].at) continue
         pending.splice(i, 1)

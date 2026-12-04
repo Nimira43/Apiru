@@ -1,4 +1,11 @@
+// Each culture is a small phonology: weighted sound inventories, syllable counts and
+// typical endings. Names from one culture share a "sound", so you can tell who
+// settled a world just from its name.
+//
+// All lists are [value, weight] pairs.
+
 export const CULTURES = {
+  // Hard, Bronze Age Anatolian / Mesopotamian flavour
   ashkuri: {
     id: 'ashkuri',
     label: 'Ashkuri',
@@ -60,6 +67,7 @@ export const CULTURES = {
     maxLen: 10,
   },
 
+  // Softer Nile-valley flavour
   nekheti: {
     id: 'nekheti',
     label: 'Nekheti',
@@ -119,6 +127,7 @@ export const CULTURES = {
     maxLen: 10,
   },
 
+  // The March and the independent worlds: Levantine, between the two thrones
   frontier: {
     id: 'frontier',
     label: 'Frontier',

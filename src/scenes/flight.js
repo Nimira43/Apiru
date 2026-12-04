@@ -18,7 +18,7 @@ import {
 import { drawStarfield, drawDust } from '../render/starfield.js'
 import { PHOSPHOR } from '../render/colour.js'
 
-const MIN_SHIP_PX = 16 
+const MIN_SHIP_PX = 16 // ships never shrink below this on screen
 
 export function createFlightScene({ canvas, galaxy, state, input, events }) {
   const ctx = canvas.getContext('2d')
@@ -42,9 +42,11 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
   let last = 0
   let time = 0
   let hudTimer = 0
-  let launchGrace = 0 
+  let launchGrace = 0 // seconds of free passage out of the slot after launch
   const autodock = createAutodock()
   let autoDocking = false
+
+  // ---------- system entry ----------
 
   function enter(mode) {
     const system = galaxy.systems[state.location]
@@ -109,6 +111,8 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
     cam.y = player.y
     cam.zoom = targetZoom()
   }
+
+  // ---------- update ----------
 
   function targetZoom() {
     if (docked) return 0.55
@@ -230,6 +234,7 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
       }
     }
 
+    // camera: follow with a little look-ahead, zoom out with speed
     const lead = docked ? 0 : 0.3
     const tx = docked ? space.station.x : player.x + player.vx * lead
     const ty = docked ? space.station.y : player.y + player.vy * lead
@@ -268,6 +273,8 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
     }
   }
 
+  // ---------- drawing ----------
+
   function draw() {
     const pixel = 1 / cam.zoom
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -297,6 +304,7 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
     const visible = (x, y, r) =>
       x + r > view.x0 && x - r < view.x1 && y + r > view.y0 && y - r < view.y1
 
+    // orbit lines
     ctx.strokeStyle = 'rgba(51, 255, 102, 0.07)'
     ctx.lineWidth = pixel
     for (const b of space.bodies) {
@@ -325,6 +333,7 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
         ctx.strokeRect(st.x - 4 * pixel, st.y - 4 * pixel, 8 * pixel, 8 * pixel)
       } else {
         drawStation(ctx, st, time, pixel, { cleared })
+        // approach lane guide once cleared
         if (cleared && !docked) {
           const a = approachPoint(st, 900)
           const m = approachPoint(st, 0)
@@ -341,6 +350,7 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
       }
     }
 
+    // traffic
     for (const s of traffic.ships) {
       if (!visible(s.x, s.y, 200)) continue
       const scale = Math.max(1, MIN_SHIP_PX / (SHIP.length * cam.zoom))
@@ -351,6 +361,7 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
       })
     }
 
+    // you
     if (!docked && player.alive) {
       const scale = Math.max(1, MIN_SHIP_PX / (SHIP.length * cam.zoom))
       drawShip(ctx, HULLS.player, player.x, player.y, player.angle, scale, {
@@ -363,6 +374,7 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
     particles.draw(ctx, pixel)
     ctx.restore()
 
+    // body labels when they're big enough to matter
     ctx.font = '15px VT323, monospace'
     ctx.textAlign = 'center'
     for (const b of [space.star, ...space.bodies, ...(st ? [st] : [])]) {
@@ -397,6 +409,8 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
     draw()
     if (running) raf = requestAnimationFrame(loop)
   }
+
+  // ---------- lifecycle ----------
 
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -450,6 +464,7 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
       player.spool = 0
       return 'spooling'
     },
+    // Docking computer: needs the upgrade, a station, and to be within clearance range
     toggleAutodock() {
       if (docked || !player.alive) return null
       if (!state.equipment.dockingComputer) return 'none'
@@ -475,6 +490,7 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
       navIndex = (navIndex + 1) % navList.length
       return navList[navIndex]
     },
+    // Hyperspace needs open space: no mass lock, not docked
     hyperspaceCheck() {
       if (docked) return 'DOCKED · LAUNCH FIRST'
       if (!player.alive) return 'NO SHIP'

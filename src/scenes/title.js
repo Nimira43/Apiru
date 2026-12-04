@@ -10,6 +10,7 @@ const BOOT = [
   'Between them lies the March, and the ʿApiru: those who answer to no one.',
 ]
 
+// Boot sequence, then wait for New / Continue. Resolves 'new' or 'continue'.
 export function runTitle(root, { canContinue }) {
   root.hidden = false
   root.innerHTML = `
@@ -61,6 +62,7 @@ export function runTitle(root, { canContinue }) {
         if (k === 'n') choose('new')
         if (k === 'c' && canContinue) choose('continue')
       }
+      // let the skip keypress settle before listening for a choice
       setTimeout(() => window.addEventListener('keydown', onKey), 50)
       menu.addEventListener('click', (e) => {
         const act = e.target.closest('[data-act]')?.dataset.act

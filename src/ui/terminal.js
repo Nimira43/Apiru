@@ -1,6 +1,8 @@
 const reduceMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+// Type text into an element one character at a time, like a teletype.
+// Resolves when done; skip() finishes instantly.
 export function typeInto(el, text, { speed = 14 } = {}) {
   let skip = false
   let i = 0

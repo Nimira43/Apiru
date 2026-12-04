@@ -47,6 +47,7 @@ export function allegianceLine(s) {
 
 export const regionLabel = (s) => REGION_LABELS[s.region] ?? s.region
 
+// Who settled it vs who holds it now
 export function heritageLine(s) {
   const founders = cultureFaction(s.heritage)
   const label = CULTURES[s.heritage].label

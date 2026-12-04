@@ -1,3 +1,4 @@
+// Ported from Starfield's systemView: the tilted orrery is now Apiru's system chart.
 import { TAU, lerp, easeOut } from '../core/math.js'
 import { forkRng } from '../core/rng.js'
 import { rgba, shade, PHOSPHOR } from '../render/colour.js'

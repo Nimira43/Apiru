@@ -1,3 +1,5 @@
+// Adapted from Starfield's planetsGenie: same physics and looks, new naming rules
+// (numerals and letters instead of invented names) and a settled main world.
 import { forkRng } from '../core/rng.js'
 import { TAU, roman } from '../core/math.js'
 import { displayName } from './systems.js'
@@ -63,6 +65,7 @@ function pickType(rng, orbit, frostLine) {
   return rng.weighted(OUTER_TYPES).type
 }
 
+// biosphere: complex native life · habitable: could support settlers unaided
 function rollHabitability(rng, inZone, lifeFactor) {
   if (!inZone) return null
   const roll = rng.next()
@@ -203,6 +206,8 @@ function generatePlanet(rng, { name, orbit, star, habitableZone, frostLine }) {
   }
 }
 
+// Where do the people actually live? Best natural world first, then domes on rock,
+// then a big moon, and failing all that an orbital habitat around the first planet.
 function chooseMainWorld(planets) {
   const score = (w) =>
     w.habitability === 'biosphere' ? 4 : w.habitability === 'habitable' ? 3 : 0

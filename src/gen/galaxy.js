@@ -1,13 +1,16 @@
 import { TAU, smoothstep } from '../core/math.js'
 
+// All galaxy coordinates are in light-years, origin at the galactic core
 export const GALAXY_RADIUS = 130
 export const STAR_TARGET = 1500
 export const MIN_SPACING = 1.8
-export const LINK_RANGE = 8 
+export const LINK_RANGE = 8 // max hyperspace jump considered for the jump graph
 
 const ARMS = 2
-const TWIST = 3.4 
+const TWIST = 3.4 // how tightly the arms wind, in radians across the radius
 
+// Scatter stars into a two-armed spiral with a dense core and sparse gaps between
+// the arms. The gaps matter for gameplay: they create chokepoints and frontiers.
 export function scatterStars(rng) {
   const cell = MIN_SPACING
   const grid = new Map()
@@ -56,6 +59,7 @@ export function scatterStars(rng) {
   return stars
 }
 
+// Neighbours within LINK_RANGE: the jump graph used for territory and pathing
 export function linkSystems(systems) {
   const cell = LINK_RANGE
   const grid = new Map()
@@ -82,6 +86,7 @@ export function linkSystems(systems) {
   }
 }
 
+// Label connected clusters; returns the id of the largest
 export function labelComponents(systems) {
   let next = 0
   const sizes = []

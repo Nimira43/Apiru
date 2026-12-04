@@ -21,6 +21,7 @@ export function shade(hex, amount) {
   return `rgb(${f(r)},${f(g)},${f(b)})`
 }
 
+// Soft glow sprites, cached per colour (from Starfield)
 const sprites = new Map()
 export function glowSprite(colour) {
   if (sprites.has(colour)) return sprites.get(colour)
@@ -47,6 +48,7 @@ export function glowSprite(colour) {
   return c
 }
 
+// The terminal palette, for canvas drawing (CSS has its own copy in :root)
 export const PHOSPHOR = {
   green: '#33ff66',
   bright: '#a6ffbf',

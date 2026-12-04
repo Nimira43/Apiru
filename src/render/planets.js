@@ -1,3 +1,5 @@
+// Planet, ring and moon drawing lifted out of Starfield's systemView so the
+// system chart now and the flight view later can share it.
 import { TAU } from '../core/math.js'
 import { rgba, shade } from './colour.js'
 
@@ -22,6 +24,7 @@ export function drawRing(ctx, x, y, r, planet, back) {
   ctx.restore()
 }
 
+// light: angle (radians) pointing from the planet towards its star
 export function drawSurface(ctx, planet, x, y, r, light, time) {
   const [c0, c1] = planet.colours
   const spin = time * planet.spin

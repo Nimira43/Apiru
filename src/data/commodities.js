@@ -1,3 +1,13 @@
+// Trade goods. Prices are in credits per tonne.
+//
+// econ:     price multiplier by economy type (<1 = produced here, cheap; >1 = in demand)
+// tech:     price slope with tech level (negative = cheaper on high-tech worlds)
+// mod:      extra multiplier from region, government or faction
+// essential: price climbs on unstable worlds
+// illegal:  factions that ban it (independents never ban anything)
+// producers: for contraband and rare goods, the only places that stock it
+// penalty:  multiplier on customs fines (heresy is punished hardest)
+
 export const COMMODITIES = [
   {
     id: 'grain',
@@ -29,6 +39,7 @@ export const COMMODITIES = [
     name: 'Tin',
     base: 28,
     econ: { Mining: 0.6, Industrial: 1.25, Refinery: 1.15 },
+    // the Hegemony's foundries cannot get enough of it
     mod: (s) => (s.owner === 'ashkur' ? 1.4 : 1),
     producers: (s) => s.economy === 'Mining',
   },
@@ -78,6 +89,7 @@ export const COMMODITIES = [
     name: 'Incense & Sacred Oils',
     base: 32,
     econ: { Agricultural: 0.6 },
+    // the Temple burns through it
     mod: (s) =>
       s.owner === 'nekhet'
         ? s.capital
@@ -104,6 +116,7 @@ export const COMMODITIES = [
       (s.government === 'Military Governorate' ? 1.3 : 1) *
       (s.government === 'Anarchy' ? 1.25 : 1),
     essential: true,
+    // the Holy Orders allow no private arms in Nekheti space
     illegal: ['nekhet'],
   },
   {
@@ -118,6 +131,7 @@ export const COMMODITIES = [
     id: 'scriptures',
     name: 'Disc Scriptures',
     base: 40,
+    // heresy in Nekhet; the hidden Pure pay almost anything for them
     mod: (s) =>
       s.government === 'Theocracy' ? 0.5 : s.owner === 'nekhet' ? 3.2 : 1,
     illegal: ['nekhet'],

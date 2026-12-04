@@ -763,3 +763,42 @@ table.market .acts button {
 .comms:empty {
   display: none;
 }
+
+/* ---------- phase 4: the living galaxy ---------- */
+
+.p-controls.tabs button.on {
+  background: var(--green);
+  color: var(--bg);
+  text-shadow: none;
+}
+
+.stories {
+  max-height: 52vh;
+  overflow-y: auto;
+  margin-top: 8px;
+}
+
+.story {
+  padding: 5px 0 6px;
+  border-bottom: 1px dotted var(--hair);
+}
+
+.story .s-age {
+  font-size: 11px;
+}
+
+.story.imp3 .s-text {
+  color: var(--bright);
+  text-shadow: var(--glow-strong);
+}
+
+.story.local {
+  box-shadow: inset 2px 0 0 var(--amber);
+  padding-left: 8px;
+}
+
+.status .legend {
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.5;
+}

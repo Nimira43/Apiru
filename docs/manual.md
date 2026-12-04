@@ -1,6 +1,6 @@
 # The March Pilot's Handbook
 
-*Copied by hand, passed from pilot to pilot. Not issued by any throne. If a Weigher asks, you have never seen it.*
+_Copied by hand, passed from pilot to pilot. Not issued by any throne. If a Weigher asks, you have never seen it._
 
 ---
 
@@ -21,6 +21,8 @@ When your ship's core boots, it offers two choices:
 - **[N] New Commander:** a fresh galaxy and a fresh start, docked at a Freeport in the March.
 - **[C] Continue:** pick up where you left off.
 
+The ship's music starts with your first key press and plays on, track after track, for as long as you fly. **P** pauses or resumes it, and **]** skips to the next track.
+
 Your ship keeps its own log. It saves whenever you dock, launch, jump, trade, refuel or repair, so if your core goes dark you lose very little.
 
 ---
@@ -29,16 +31,18 @@ Your ship keeps its own log. It saves whenever you dock, launch, jump, trade, re
 
 You begin docked. The station panel shows where you are, who rules here, your credits, cargo, fuel and hull, and any marks against your name.
 
-| Key | Service |
-| --- | --- |
-| **L** | Launch |
-| **T** | Market (see section 7) |
-| **O** | Outfitting (see section 9) |
-| **R** | Refuel: 2.4 credits per light-year |
-| **H** | Repair: 0.8 credits per percent of hull |
+| Key   | Service                                                |
+| ----- | ------------------------------------------------------ |
+| **L** | Launch                                                 |
+| **T** | Market (see section 7)                                 |
+| **O** | Outfitting (see section 9)                             |
+| **N** | News (see section 10)                                  |
+| **W** | Wait a day (**Shift + W** waits five)                  |
+| **R** | Refuel: 2.4 credits per light-year                     |
+| **H** | Repair: 0.8 credits per percent of hull                |
 | **A** | Absolution writ (Nekheti stations only, see section 8) |
-| **M** | Galaxy map |
-| **C** | System chart |
+| **M** | Galaxy map                                             |
+| **C** | System chart                                           |
 
 Listen to how the station greets you. Freeports don't care who you are. Ashkuri Bastions file your manifest with the Governor. Nekheti Sanctums weigh your cargo and wish you peace, which is not the same as meaning it.
 
@@ -50,16 +54,16 @@ Press **L** and the station throws you out of its slot. Its spin won't catch you
 
 ### Controls
 
-| Key | Action |
-| --- | --- |
-| **W / S** | Thrust forward / reverse |
-| **A / D** | Turn |
-| **Q / E** | Strafe left / right |
-| **F** | Flight assist on / off |
-| **X** | Cruise drive on / off |
-| **T** | Cycle nav target |
-| **K** | Docking computer (if fitted) |
-| **Mouse wheel** | Zoom |
+| Key             | Action                       |
+| --------------- | ---------------------------- |
+| **W / S**       | Thrust forward / reverse     |
+| **A / D**       | Turn                         |
+| **Q / E**       | Strafe left / right          |
+| **F**           | Flight assist on / off       |
+| **X**           | Cruise drive on / off        |
+| **T**           | Cycle nav target             |
+| **K**           | Docking computer (if fitted) |
+| **Mouse wheel** | Zoom                         |
 
 ### Flight assist
 
@@ -73,14 +77,14 @@ The camera pulls back the faster you go, so you can see what's coming.
 
 The dish at the bottom of your screen is your scanner. It is **heading-up**: the top of the dish is always the way your nose points.
 
-| Blip | Meaning |
-| --- | --- |
-| Amber dot | The star |
-| Bright dot | The inhabited world |
-| Dim dots | Other planets and moons |
-| Square | The station |
-| Triangles | Ships, coloured by allegiance: **rust** for Ashkur, **lapis** for Nekhet, **grey-green** for independents |
-| Bracket | Your nav target |
+| Blip       | Meaning                                                                                                   |
+| ---------- | --------------------------------------------------------------------------------------------------------- |
+| Amber dot  | The star                                                                                                  |
+| Bright dot | The inhabited world                                                                                       |
+| Dim dots   | Other planets and moons                                                                                   |
+| Square     | The station                                                                                               |
+| Triangles  | Ships, coloured by allegiance: **rust** for Ashkur, **lapis** for Nekhet, **grey-green** for independents |
+| Bracket    | Your nav target                                                                                           |
 
 In normal flight it reaches about 9,000 out. In cruise it opens to 160,000.
 
@@ -142,17 +146,18 @@ The insurers rebuild it at the **last station you docked at**, for **25 credits*
 
 Press **M** (or **Tab**) to open the galaxy map. Flight pauses while it's open.
 
-| Control | Action |
-| --- | --- |
-| Drag / wheel | Pan / zoom |
-| Click | Select a target system |
-| **J** | Hyperspace to the target |
-| **C** | System chart of the target |
-| **H** | Centre on your position |
-| **G** | View the whole galaxy |
-| **/** | Find a system by name or survey code |
-| **Esc** | Clear the target, then close the map |
-| **M** | Close the map |
+| Control      | Action                                         |
+| ------------ | ---------------------------------------------- |
+| Drag / wheel | Pan / zoom                                     |
+| Click        | Select a target system                         |
+| **J**        | Hyperspace to the target                       |
+| **C**        | System chart of the target                     |
+| **H**        | Centre on your position                        |
+| **G**        | View the whole galaxy                          |
+| **L**        | Change map layer: territory, stability, events |
+| **/**        | Find a system by name or survey code           |
+| **Esc**      | Clear the target, then close the map           |
+| **M**        | Close the map                                  |
 
 **Reading the map:**
 
@@ -189,13 +194,13 @@ You need credits for fuel, repairs, upgrades and, one day, much more. Trading is
 
 Press **T** while docked.
 
-| Key | Action |
-| --- | --- |
-| **↑ / ↓** | Select a commodity |
-| **B** | Buy one tonne (**Shift + B** buys ten) |
-| **S** | Sell one tonne (**Shift + S** sells ten) |
-| **X** | Sell everything of the selected commodity |
-| **Esc** | Back to station services |
+| Key       | Action                                    |
+| --------- | ----------------------------------------- |
+| **↑ / ↓** | Select a commodity                        |
+| **B**     | Buy one tonne (**Shift + B** buys ten)    |
+| **S**     | Sell one tonne (**Shift + S** sells ten)  |
+| **X**     | Sell everything of the selected commodity |
+| **Esc**   | Back to station services                  |
 
 Each row shows the buy and sell price, the station's stock and what you're holding:
 
@@ -235,14 +240,15 @@ Every tonne you buy drains a station's stock and pushes its price up. Every tonn
 
 ### What's illegal, and where
 
-| Commodity | Ashkur | Nekhet | Independent |
-| --- | --- | --- | --- |
-| Blue Lotus | Illegal | Illegal | Legal |
-| Forged Papers | Illegal | Illegal | Legal |
-| Disc Scriptures | Legal | **Heresy** | Legal |
-| Weapons | Legal | Illegal | Legal |
+| Commodity       | Ashkur  | Nekhet     | Independent |
+| --------------- | ------- | ---------- | ----------- |
+| Blue Lotus      | Illegal | Illegal    | Legal       |
+| Forged Papers   | Illegal | Illegal    | Legal       |
+| Disc Scriptures | Legal   | **Heresy** | Legal       |
+| Weapons         | Legal   | Illegal    | Legal       |
 
 Contraband comes from independent worlds:
+
 - **Blue lotus** from independent agricultural worlds.
 - **Disc Scriptures** from Theocracies, cheaply.
 - **Forged papers** from Anarchies.
@@ -255,14 +261,14 @@ Where imperial order has frayed, on unstable worlds, conquered worlds and Penal 
 
 When you dock at an imperial station carrying something illegal there, customs may inspect you. How likely depends on the government:
 
-| Government | Chance of inspection |
-| --- | --- |
-| Throne World | Almost certain |
-| Military Governorate | Very high |
-| Penal Colony | High |
-| Imperial Province | Even |
-| Client Kingdom | About one in three |
-| Any independent world | Never |
+| Government            | Chance of inspection |
+| --------------------- | -------------------- |
+| Throne World          | Almost certain       |
+| Military Governorate  | Very high            |
+| Penal Colony          | High                 |
+| Imperial Province     | Even                 |
+| Client Kingdom        | About one in three   |
+| Any independent world | Never                |
 
 Each offence on your record makes them look harder.
 
@@ -285,15 +291,83 @@ There is no such mercy in Ashkur.
 
 Press **O** while docked. Better shipyards need higher tech.
 
-| Upgrade | Effect | Price | Needs tech |
-| --- | --- | --- | --- |
-| Cargo Racks | Hold 20 → 35 tonnes | 400 | 4 |
-| Extended Fuel Tank | Range 7 → 10 light-years | 650 | 6 |
-| Docking Computer | Docks for you: press **K** within clearance range | 1,200 | 9 |
+| Upgrade            | Effect                                            | Price | Needs tech |
+| ------------------ | ------------------------------------------------- | ----- | ---------- |
+| Cargo Racks        | Hold 20 → 35 tonnes                               | 400   | 4          |
+| Extended Fuel Tank | Range 7 → 10 light-years                          | 650   | 6          |
+| Docking Computer   | Docks for you: press **K** within clearance range | 1,200 | 9          |
 
 ---
 
-## 10. Know your skies
+## 10. A galaxy that doesn't wait for you
+
+The spiral moves whether you're watching or not. Every day that passes, in hyperspace or waiting at a station, the thrones scheme, worlds rise and fall, and markets follow.
+
+### The thrones
+
+Ashkur and Nekhet go through long cycles of **peace**, **tension**, **war** and **truce**. The galaxy map's commander panel shows where they stand ("THE THRONES").
+
+- **In war,** they strike at each other's worlds across the March. Worlds change hands, and battle leaves a **war zone** behind.
+- **In war and tension,** both grab what they can in the March.
+- **In peace,** Ashkur annexes weak independent neighbours, and Nekhet preaches **crusades** against Theocracies on its borders. A crusade that succeeds turns its target into a penal world.
+- **The Weighers** come to restless Nekheti worlds. A **purge** crushes unrest for a while, at a cost.
+
+### Stability, unrest and rebellion
+
+Every inhabited world has a **stability** that drifts towards what its rulers and history allow, and an **unrest** that builds when stability is low. Conquered and annexed worlds never quite settle.
+
+When unrest boils over, a world **rebels**. Its garrison fights back. If the garrison breaks, the world **breaks free** and becomes independent. If the rebels lose, expect reprisals.
+
+### Conditions
+
+| Condition     | What it means for you                                                        |
+| ------------- | ---------------------------------------------------------------------------- |
+| Famine        | Grain sells for nearly three times the price. Medicine is up too             |
+| Plague        | Medicine sells for three times the price                                     |
+| Trade Boom    | Its exports are cheap, and it pays more for everything else                  |
+| War Zone      | Weapons, fuel cells and medicine in demand, luxuries worthless. More patrols |
+| Rebellion     | Weapons, medicine, grain and forged papers in demand                         |
+| Crusade       | Incense and weapons up, Disc Scriptures soaring. Temple ships everywhere     |
+| Weigher Purge | Unrest is crushed for a while. Keep your hold clean                          |
+
+The target panel on the galaxy map lists a world's conditions, with how many days each has left, plus its **unrest** and imperial **garrison**.
+
+### The news
+
+Press **N** while docked. Three sources, and none of them is neutral:
+
+- **[1] The Hegemony Bulletin:** Ashkur's voice. Every battle is a victory and every rebel a criminal.
+- **[2] Temple Proclamations:** Nekhet's voice. Crusades are mercy and purges are cleansing.
+- **[3] March Whispers:** gossip from the docks. Rumour, trade tips, and usually the truth.
+
+Stories about the world you're docked at are marked in amber. When you arrive in a system, the local source's biggest headlines come through on the comms.
+
+### Map layers
+
+On the galaxy map, press **L** to cycle between three layers:
+
+- **Territory:** who rules where.
+- **Stability:** green for calm, through amber, to red for collapsing.
+- **Events:** markers for every famine, plague, boom, war zone, rebellion, crusade and purge.
+
+### Your cargo is a choice
+
+What you sell can tip a world:
+
+- **Grain or medicine** delivered to a starving, sick, war-torn or unstable world raises its stability and calms its unrest. You'll be paid well, and they'll remember.
+- **Weapons** sold to a restless imperial world find their way to the discontented. Unrest rises.
+- **Disc Scriptures** sold into Nekheti space embolden the hidden Pure. Unrest rises.
+- **Forged papers** sold on an imperial world give the hunted new names. Unrest rises.
+
+Help a world, or help it burn. The comms will tell you what your cargo did.
+
+### Waiting
+
+Press **W** while docked to let a day pass, or **Shift + W** for five days. Use it to let a market recover, wait out a crusade, or watch a famine develop. Remember that every other world is moving too.
+
+---
+
+## 11. Know your skies
 
 - **The Hegemony of Ashkur** (rust): masked, oath-bound and relentless. Their ships are dark armoured wedges with two red lights at the bow, like eyes. When you see the eyes, check your hold.
 - **The Throne of Nekhet** (lapis): white and gold, courteous and faithful. Their ships are long white cutters trimmed in gold. Behind the courtesy are the Weighers.
@@ -306,19 +380,21 @@ For the full history, see `factions.md` and `governments.md`.
 
 ## Quick reference
 
-| Where | Key | Action |
-| --- | --- | --- |
-| Docked | L · T · O · R · H · A | Launch · market · outfitting · refuel · repair · absolution |
-| Docked | M · C | Galaxy map · system chart |
-| Market | ↑↓ · B · S · X · Shift | Select · buy · sell · sell all · ×10 |
-| Flight | W/S · A/D · Q/E | Thrust · turn · strafe |
-| Flight | X · F · T · K | Cruise · flight assist · nav target · docking computer |
-| Flight | M · J · C · wheel | Map · hyperspace · chart · zoom |
-| Map | Click · J · C · H · G · / | Target · jump · chart · home · galaxy · find |
-| Chart | Space · Esc | Pause · close |
+| Where    | Key                           | Action                                                      |
+| -------- | ----------------------------- | ----------------------------------------------------------- |
+| Docked   | L · T · O · R · H · A         | Launch · market · outfitting · refuel · repair · absolution |
+| Docked   | N · W                         | News (1–3 choose source) · wait a day (Shift: five)         |
+| Docked   | M · C                         | Galaxy map · system chart                                   |
+| Market   | ↑↓ · B · S · X · Shift        | Select · buy · sell · sell all · ×10                        |
+| Flight   | W/S · A/D · Q/E               | Thrust · turn · strafe                                      |
+| Flight   | X · F · T · K                 | Cruise · flight assist · nav target · docking computer      |
+| Flight   | M · J · C · wheel             | Map · hyperspace · chart · zoom                             |
+| Map      | Click · J · C · L · H · G · / | Target · jump · chart · layer · home · galaxy · find        |
+| Chart    | Space · Esc                   | Pause · close                                               |
+| Anywhere | P · ]                         | Pause or resume music · next track                          |
 
 ---
 
-*Fly careful. Trade sharp. Remember who you are.*
+_Fly careful. Trade sharp. Remember who you are._
 
-*No masters.*
+_No masters._

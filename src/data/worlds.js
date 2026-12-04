@@ -14,6 +14,7 @@ export const INDEPENDENT_GOVERNMENTS = [
   ['Commonwealth', 2],
 ]
 
+// Economy weights shift with tech level: [name, lowTechWeight, highTechWeight]
 export const ECONOMIES = [
   ['Agricultural', 6, 2],
   ['Mining', 5, 2],
