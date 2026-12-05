@@ -1,3 +1,9 @@
+// Background music: plays public/music/Track01.mp3 … Track06.mp3 in order and
+// loops back to the start, forever. Browsers block audio until the player
+// interacts with the page, so it starts on the first key press or click.
+//
+// Keys: P = pause / resume · ] = next track
+
 const TRACK_COUNT = 6
 const VOLUME = 0.5
 const FADE_MS = 1500
@@ -11,7 +17,7 @@ export function createMusic({ onTrack } = {}) {
   audio.volume = 0
   let index = 0
   let started = false
-  let failures = 0 
+  let failures = 0 // consecutive tracks that wouldn't load
   let fadeRaf = 0
 
   function fadeTo(target, ms = FADE_MS) {
@@ -37,11 +43,13 @@ export function createMusic({ onTrack } = {}) {
         fadeTo(VOLUME)
         onTrack?.(index + 1)
       })
-      .catch(() => {}) 
+      .catch(() => {}) // a load failure is handled by the 'error' event below
   }
 
+  // continuous play: when one track ends, start the next
   audio.addEventListener('ended', () => play(index + 1))
 
+  // a missing or broken file: skip it, but don't spin forever if none load
   audio.addEventListener('error', () => {
     failures++
     if (failures < TRACK_COUNT) play(index + 1)
@@ -54,6 +62,7 @@ export function createMusic({ onTrack } = {}) {
     play(0)
   }
 
+  // first interaction starts the music (and is the only way browsers allow it)
   const arm = () => {
     start()
     window.removeEventListener('keydown', arm)

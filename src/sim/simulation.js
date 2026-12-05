@@ -142,10 +142,19 @@ function tick(galaxy, sim, day, seed) {
   }
 
   // --- relations between the thrones ---
+  // war pressure (from forged orders and false flags) cuts peace short
+  sim.pressure = Math.max(0, (sim.pressure ?? 0) - 0.4)
+  const calm = sim.stance === 'peace' || sim.stance === 'tension'
+  if (calm && sim.pressure > 0 && rng.chance(sim.pressure / 1500))
+    sim.stanceUntil = day
+
   if (day >= sim.stanceUntil) {
     sim.stance = NEXT[sim.stance]
     const [lo, hi] = TUNING.stance[sim.stance]
-    sim.stanceUntil = day + rng.int(lo, hi)
+    let length = rng.int(lo, hi)
+    if (sim.stance === 'peace' || sim.stance === 'tension')
+      length *= 1 - sim.pressure / 250
+    sim.stanceUntil = day + Math.max(5, Math.round(length))
     report(sim.stance, {}, 3)
   }
 
@@ -228,6 +237,13 @@ function tick(galaxy, sim, day, seed) {
       s.unrest = 25
       s.stability = 35
       report('breakaway', { id: s.id, name: s.name, owner: former }, 3)
+      // worlds the ʿApiru fed and armed remember who stood with them
+      const owed = sim.influence?.[s.id] ?? 0
+      if (owed >= (sim.apiruRuthless ? 16 : 8)) {
+        sim.friendly ??= {}
+        sim.friendly[s.id] = true
+        report('freed', { id: s.id, name: s.name }, 3)
+      }
     } else if (s.unrest < 35) {
       removeCondition(s, 'rebellion')
       s.stability = Math.max(5, s.stability - 10) // reprisals
@@ -247,7 +263,11 @@ function tick(galaxy, sim, day, seed) {
   // --- war along the border ---
   if (sim.stance === 'war') {
     for (const attacker of EMPIRES) {
-      if (!rng.chance(TUNING.attackChance) || sim.reserves[attacker] < 30)
+      const fury = 1 + (sim.pressure ?? 0) / 100
+      if (
+        !rng.chance(TUNING.attackChance * fury) ||
+        sim.reserves[attacker] < 30
+      )
         continue
       const target = pickTarget(attacker)
       if (!target) continue

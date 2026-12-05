@@ -54,6 +54,19 @@ The player's manual is `docs/manual.md` (The March Pilot's Handbook). Lore lives
 - 40 days of history are simulated before a new game, so there's always something going on
 - Starting credits: 1,000 (`STARTING_CREDITS` in `game/state.js`)
 
+## Phase 5: meddling
+
+- Jobs board (B) built from the live simulation: relief, courier, smuggling, propaganda, sabotage, framing, strikes and blights, prison breaks, arming rebellions
+- Clean and ruthless versions of hard goals, side by side: mercy and cruelty are tracked and remembered
+- Mission cargo in your hold that customs can seize anywhere on the route; discovery risk when you dock at the target
+- Renown tiers (Drifter → Liberator) unlock harder work; per-empire heat cools daily, and at 60 you're wanted
+- Named contacts with roles and temperaments: they greet you, hand out better-paid jobs, and idealists walk away from a ruthless commander
+- Framing builds war pressure that cuts peace short and makes the thrones fight harder
+- Worlds you've helped that break free become ʿApiru-friendly
+- The news names the ʿApiru once you're known, and blames the wrong throne for your false flags
+- Network map layer (contacts, free worlds) and job markers on every layer
+- Old saves: worlds you fed before phase 5 remember it
+
 ## Keys
 
 ### Flight
@@ -80,6 +93,7 @@ The player's manual is `docs/manual.md` (The March Pilot's Handbook). Lore lives
 | T     | Market (↑/↓ select, B/S buy/sell, Shift ×10, X sell all) |
 | O     | Outfitting                                               |
 | N     | News (1–3 choose source)                                 |
+| B     | Jobs board (1–7 accept)                                  |
 | W     | Wait a day (Shift: five days)                            |
 | R     | Refuel                                                   |
 | H     | Repair                                                   |
@@ -88,17 +102,17 @@ The player's manual is `docs/manual.md` (The March Pilot's Handbook). Lore lives
 
 ### Galaxy map
 
-| Key          | Action                                    |
-| ------------ | ----------------------------------------- |
-| Drag / wheel | Pan / zoom                                |
-| Click        | Target a system                           |
-| J            | Hyperspace jump to target (from flight)   |
-| C            | System chart (target, or current system)  |
-| L            | Map layer: territory / stability / events |
-| H            | Centre on your position                   |
-| G            | Whole-galaxy view                         |
-| /            | Find a system by name or survey code      |
-| M / Esc      | Close the map                             |
+| Key          | Action                                              |
+| ------------ | --------------------------------------------------- |
+| Drag / wheel | Pan / zoom                                          |
+| Click        | Target a system                                     |
+| J            | Hyperspace jump to target (from flight)             |
+| C            | System chart (target, or current system)            |
+| L            | Map layer: territory / stability / events / network |
+| H            | Centre on your position                             |
+| G            | Whole-galaxy view                                   |
+| /            | Find a system by name or survey code                |
+| M / Esc      | Close the map                                       |
 
 ### Anywhere
 
@@ -119,7 +133,7 @@ src/
   core/    rng, maths, seed, input, events
   data/    stellar classes, cultures, factions, governments/economies, commodities, outfitting
   gen/     galaxy, territory, systems, planets, names, universe
-  game/    player state, markets, customs, jumping, fuel, hull, save
+  game/    player state, markets, customs, missions, contacts, renown, save
   sim/     the living galaxy: simulation, conditions, news, trade influence
   flight/  ship physics, cruise, stations, docking computer, traffic, scanner, particles
   render/  colour, planets, bodies, ships, starfield, hyperspace

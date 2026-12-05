@@ -220,6 +220,65 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
     ctx.globalAlpha = 1
   }
 
+  // contacts and free worlds
+  function drawNetworkLayer(t) {
+    const friendly = state.sim?.friendly ?? {}
+    const contactWorlds = new Set((state.contacts ?? []).map((c) => c.systemId))
+    for (const s of systems) {
+      const x = sx(s.x)
+      const y = sy(s.y)
+      if (x < -30 || y < -30 || x > w + 30 || y > h + 30) continue
+      if (friendly[s.id] && s.owner === 'independent') {
+        ctx.strokeStyle = PHOSPHOR.bright
+        ctx.lineWidth = 2
+        ctx.globalAlpha = 0.7 + Math.sin(t * 2) * 0.3
+        ctx.beginPath()
+        ctx.arc(x, y, 11, 0, TAU)
+        ctx.stroke()
+        ctx.globalAlpha = 1
+      }
+      if (contactWorlds.has(s.id)) {
+        ctx.fillStyle = PHOSPHOR.green
+        ctx.beginPath()
+        ctx.moveTo(x, y - 8)
+        ctx.lineTo(x + 5, y - 3)
+        ctx.lineTo(x, y + 2)
+        ctx.lineTo(x - 5, y - 3)
+        ctx.closePath()
+        ctx.fill()
+      }
+    }
+  }
+
+  // job targets are always marked, whatever the layer
+  function drawJobMarkers(t) {
+    const jobs = state.missions?.active ?? []
+    for (const m of jobs) {
+      const s = systems[m.targetId]
+      const x = sx(s.x)
+      const y = sy(s.y)
+      const r = 13 + Math.sin(t * 4) * 1.5
+      ctx.strokeStyle = PHOSPHOR.amber
+      ctx.lineWidth = 1.4
+      ctx.beginPath()
+      for (const [dx, dy] of [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ]) {
+        ctx.moveTo(x + dx * r, y + dy * (r - 5))
+        ctx.lineTo(x + dx * r, y + dy * r)
+        ctx.lineTo(x + dx * (r - 5), y + dy * r)
+      }
+      ctx.stroke()
+      ctx.font = '13px VT323, monospace'
+      ctx.textAlign = 'center'
+      ctx.fillStyle = PHOSPHOR.amber
+      ctx.fillText('JOB', x, y + r + 11)
+    }
+  }
+
   function drawTerritory() {
     const { canvas: img, offset } = territory
     const size = (img.width / TERRITORY_SCALE) * cam.zoom
@@ -474,6 +533,8 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
     drawStars()
     drawLabels(here)
     if (layer === 'events') drawEventsLayer(t)
+    if (layer === 'network') drawNetworkLayer(t)
+    drawJobMarkers(t)
     drawMarkers(t, here)
   }
 
@@ -599,7 +660,8 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
       layer = {
         territory: 'stability',
         stability: 'events',
-        events: 'territory',
+        events: 'network',
+        network: 'territory',
       }[layer]
       return layer
     },

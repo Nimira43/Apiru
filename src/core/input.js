@@ -1,3 +1,5 @@
+// Held-key state for continuous controls (thrust, turning).
+// One-off actions (toggle cruise, open map) are handled by keydown listeners instead.
 const BLOCK_SCROLL = new Set([
   'arrowup',
   'arrowdown',
@@ -20,6 +22,7 @@ export function createInput() {
 
   return {
     isDown: (...keys) => keys.some((k) => down.has(k)),
+    // -1, 0 or 1 from a pair of opposing key groups
     axis(negative, positive) {
       return (
         (positive.some((k) => down.has(k)) ? 1 : 0) -

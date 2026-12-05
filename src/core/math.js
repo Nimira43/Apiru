@@ -31,6 +31,7 @@ export function roman(n) {
   return out
 }
 
+// Minimal binary min-heap keyed on .priority
 export function createHeap() {
   const items = []
   const up = (i) => {

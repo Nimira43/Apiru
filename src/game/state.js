@@ -26,6 +26,11 @@ export function createState(galaxy) {
     offences: { ashkur: 0, nekhet: 0 },
     markets: {}, // system id -> { day, delta } : your effect on local markets
     marketLog: {}, // system id -> { day, prices } : prices you have seen
+    renown: 0,
+    heat: { ashkur: 0, nekhet: 0 },
+    conscience: { mercy: 0, cruelty: 0 },
+    contacts: [],
+    missions: { active: [], offered: null },
     sim: null, // the living galaxy (see sim/simulation.js)
     simDay: 0,
   }

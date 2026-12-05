@@ -3,6 +3,10 @@ import { displayName } from '../gen/systems.js'
 import { typeInto } from './terminal.js'
 import { summariseLog } from '../game/market.js'
 import { CONDITIONS } from '../sim/conditions.js'
+import { tierName, isWanted } from '../game/renown.js'
+import { contactsAt, roleLabel } from '../game/contacts.js'
+import { missionsTargeting } from '../game/missions.js'
+import { FACTIONS as FACTION_INFO } from '../data/factions.js'
 import {
   esc,
   bar,
@@ -56,6 +60,17 @@ export function createStatusPanel(root, { onSearch }) {
           `<span class="bar ${fuelCls}">${bar(state.fuel / state.maxFuel)}</span> ${state.fuel.toFixed(1)} LY`,
         ) +
         row('THE THRONES', stance.toUpperCase(), stanceCls) +
+        row('RENOWN', tierName(state.renown).toUpperCase(), 'bright') +
+        Object.entries(state.heat ?? {})
+          .filter(([, h]) => h >= 5)
+          .map(([f, h]) =>
+            row(
+              `${FACTION_INFO[f].short.toUpperCase()} HEAT`,
+              `${Math.round(h)}${isWanted(state, f) ? ' · WANTED' : ''}`,
+              isWanted(state, f) ? 'crit' : 'warn',
+            ),
+          )
+          .join('') +
         row('MAP LAYER [L]', layer.toUpperCase(), 'bright') +
         legend(layer)
     },
@@ -155,14 +170,32 @@ export function createTargetPanel(root, { onJump, onChart, onClose }) {
         <div class="p-title">${esc(displayName(system))}</div>
         ${system.name ? `<div class="p-sub dim">Survey ref ${system.designation}</div>` : ''}
         <div class="rows">${rows.join('')}</div>
+        ${jobsAndNetwork(system, state)}
         ${system.inhabited ? marketIntel(system, state) : ''}
         <div class="p-controls">${buttons.join('')}</div>`
     },
   }
 }
 
-// Key for the stability and events layers
+// Jobs aimed at this world, contacts living there, and whether it's a free world
+function jobsAndNetwork(system, state) {
+  const jobs = missionsTargeting(state, system.id)
+  const contacts = contactsAt(state, system.id)
+  const free =
+    system.owner === 'independent' && state.sim?.friendly?.[system.id]
+  if (!jobs.length && !contacts.length && !free) return ''
+  return `
+    <div class="intel">
+      ${free ? '<div class="bright">ʿAPIRU-FRIENDLY WORLD</div>' : ''}
+      ${jobs.map((m) => `<div class="row"><span class="k warn">JOB</span><span class="v">${esc(m.title)} · ${m.deadline - state.day} DAYS</span></div>`).join('')}
+      ${contacts.map((c) => `<div class="row"><span class="k">CONTACT</span><span class="v bright">${esc(c.name)} · ${roleLabel(c.role)}</span></div>`).join('')}
+    </div>`
+}
+
+// Key for the stability, events and network layers
 function legend(layer) {
+  if (layer === 'network')
+    return `<div class="legend"><span class="bright">◯ FREE WORLD</span> · <span style="color:#33ff66">◆ CONTACT</span> · <span style="color:#ffb000">[ ] JOB</span></div>`
   if (layer === 'stability')
     return `<div class="legend"><span style="color:#33ff66">● CALM</span> <span style="color:#c8ff4a">● UNEASY</span> <span style="color:#ffb000">● RESTLESS</span> <span style="color:#ff4a3d">● COLLAPSING</span></div>`
   if (layer === 'events')

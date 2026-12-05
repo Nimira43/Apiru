@@ -3,7 +3,12 @@
 import { clamp } from '../core/math.js'
 import { hasCondition } from './conditions.js'
 
-export function applySale(s, commodityId, qty) {
+export function applySale(s, commodityId, qty, sim) {
+  const owe = (n) => {
+    if (!sim) return
+    sim.influence ??= {}
+    sim.influence[s.id] = (sim.influence[s.id] ?? 0) + n
+  }
   const suffering =
     hasCondition(s, 'famine') ||
     hasCondition(s, 'plague') ||
@@ -15,6 +20,7 @@ export function applySale(s, commodityId, qty) {
     const gain = Math.min(qty * (commodityId === 'medicine' ? 0.5 : 0.25), 12)
     s.stability = clamp(s.stability + gain, 0, 99)
     s.unrest = clamp(s.unrest - gain * 0.8, 0, 100)
+    owe(gain * 0.4)
     return gain >= 1
       ? `THE PEOPLE OF ${s.name.toUpperCase()} WILL REMEMBER THIS · STABILITY +${gain.toFixed(0)}`
       : null
@@ -28,6 +34,7 @@ export function applySale(s, commodityId, qty) {
   ) {
     const gain = Math.min(qty * 0.6, 15)
     s.unrest = clamp(s.unrest + gain, 0, 100)
+    owe(gain * 0.3)
     return gain >= 1
       ? `THE WEAPONS WILL FIND THEIR WAY TO THE DISCONTENTED · UNREST +${gain.toFixed(0)}`
       : null

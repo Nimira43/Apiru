@@ -47,7 +47,22 @@ import {
   TUNING,
 } from './sim/simulation.js'
 import { applySale } from './sim/influence.js'
-import { SOURCES } from './sim/news.js'
+import { SOURCES, publish } from './sim/news.js'
+import {
+  resolveAtDock,
+  expireMissions,
+  accept,
+  abandon,
+  boardFor,
+} from './game/missions.js'
+import { checkLoyalty, hasContact, makeContact } from './game/contacts.js'
+import {
+  addHeat,
+  coolHeat,
+  isWanted,
+  isRuthless,
+  tierIndex,
+} from './game/renown.js'
 import {
   esc,
   allegianceLine,
@@ -63,6 +78,7 @@ const HINTS = {
   docked:
     'L launch · T market · O outfitting · N news · W wait · R refuel · H repair · M map · C chart',
   news: '1–3 choose source · ESC back',
+  board: '1–7 accept a job · click ABANDON to drop one · ESC back',
   market: '↑/↓ select · B buy · S sell · SHIFT ×10 · X sell all · ESC back',
   outfit: '1–3 buy upgrade · ESC back',
   map: 'DRAG pan · WHEEL zoom · CLICK target · J jump · C chart · L layer · H home · G galaxy · / find · M close',
@@ -87,6 +103,7 @@ async function boot() {
     state = { ...createState(galaxy), ...saved }
     if (saved.sim?.systems) state.sim = restoreSim(galaxy, saved.sim)
     else startSim(galaxy, state) // a save from before the living galaxy
+    if (!saved.missions) rememberOldDeeds(galaxy, state) // a save from before phase 5
   } else {
     galaxy = createGalaxy(seedFromUrl() ?? randomSeed())
     state = createState(galaxy)
@@ -94,6 +111,24 @@ async function boot() {
     save({ ...state, sim: serialiseSim(galaxy, state.sim) })
   }
   startGame(galaxy, state, choice === 'continue')
+}
+
+// Saves from before phase 5 didn't track gratitude, but the markets remember
+// where you sold food and medicine. Those worlds remember too.
+function rememberOldDeeds(galaxy, state) {
+  state.sim.influence ??= {}
+  let best = null
+  for (const [id, m] of Object.entries(state.markets ?? {})) {
+    const given = (m.delta.grain ?? 0) + (m.delta.medicine ?? 0)
+    if (given <= 0) continue
+    state.sim.influence[id] = (state.sim.influence[id] ?? 0) + given * 0.3
+    state.conscience.mercy += 1
+    if (!best || given > best.given) best = { id, given }
+  }
+  if (best && best.given >= 8) {
+    const s = galaxy.systems[best.id]
+    makeContact(state, galaxy, s, 'doctor', 'remembers your relief run')
+  }
 }
 
 // A new galaxy doesn't start frozen: run some history first, so there are
@@ -167,6 +202,8 @@ function startGame(galaxy, state, resumed) {
     buy: (id, n) => trade('buy', id, n),
     sell: (id, n) => trade('sell', id, n),
     upgrade: (id) => doUpgrade(id),
+    accept: (id) => takeJob(id),
+    abandon: (id) => dropJob(id),
   })
 
   const current = () => galaxy.systems[state.location]
@@ -175,12 +212,75 @@ function startGame(galaxy, state, resumed) {
 
   // Bring the galaxy up to today. Returns the fresh news.
   function runSim() {
+    const days = state.day - state.simDay
+    state.sim.apiruRuthless = isRuthless(state)
     const { news, territoryChanged } = advanceTo(galaxy, state, state.day)
     if (territoryChanged) {
       map.rebuildTerritory()
       map.refresh()
     }
+    coolHeat(state, days)
+    for (const m of expireMissions(state))
+      comms.push(`JOB FAILED · ${m.title.toUpperCase()} · OUT OF TIME`, 'warn')
     return news
+  }
+
+  function takeJob(id) {
+    const offer = boardFor(galaxy, state, current()).find((o) => o.id === id)
+    if (!offer) return
+    const problem = accept(state, offer)
+    if (problem) return comms.push(problem, 'warn')
+    comms.push(`JOB ACCEPTED · ${offer.title.toUpperCase()}`)
+    map.refresh()
+    persist()
+    syncUi()
+  }
+
+  function dropJob(id) {
+    const m = abandon(state, id)
+    if (!m) return
+    comms.push(`JOB ABANDONED · ${m.title.toUpperCase()}`, 'warn')
+    persist()
+    syncUi()
+  }
+
+  // big operations make the news, and so does your growing name
+  const NEWSWORTHY = {
+    barracks: 'barracks',
+    reactor: 'reactor',
+    falseflag: 'falseflag',
+    blight: 'blight',
+    strike: 'strike',
+    extraction: 'prisonbreak',
+  }
+
+  function reportJob(n, m, system) {
+    const named = tierIndex(state.renown) >= 2
+    const type = NEWSWORTHY[m.type]
+    // a prison break is news when it happens, not when the prisoner lands
+    if (type && (m.type !== 'extraction' || n.pickup)) {
+      const where = system
+      publish(
+        state.sim,
+        state.day,
+        type,
+        {
+          id: where.id,
+          name: where.name,
+          owner: where.owner,
+          named,
+          framed: where.owner === 'ashkur' ? 'nekhet' : 'ashkur',
+        },
+        3,
+      )
+    }
+    if (n.newTier) {
+      publish(state.sim, state.day, 'renown', { tier: n.newTier }, 3)
+      comms.push(
+        `THE MARCH KNOWS YOUR NAME · ${n.newTier.toUpperCase()}`,
+        'warn',
+      )
+    }
   }
 
   // the most important fresh stories from the local source, into the comms log
@@ -285,6 +385,11 @@ function startGame(galaxy, state, resumed) {
     if (overlay !== null || info.docked) return
     info.cargoUsed = cargoUsed(state)
     info.contraband = contrabandFor(state, current().owner).length > 0
+    const owner = current().owner
+    info.wanted =
+      owner !== 'independent' && isWanted(state, owner)
+        ? FACTIONS[owner].short.toUpperCase()
+        : null
     hud.render(info, state)
   })
   events.on('clearance', (st) =>
@@ -309,14 +414,55 @@ function startGame(galaxy, state, resumed) {
     state.lastDocked = state.location
     comms.push(`DOCKED · ${st.name.toUpperCase()}`)
     docked.reset()
-    const result = inspect(state, system)
+
+    // customs (a friendly dockmaster loses the paperwork)
+    const dockmaster = hasContact(state, system.id, 'dockmaster')
+    const result = inspect(state, system, { dockmaster })
     if (result) {
-      docked.setNotice(result)
+      docked.addNotice(result)
       comms.push(
         `CUSTOMS SEIZED ${result.contraband.map((c) => c.name.toUpperCase()).join(', ')} · FINE ${formatCredits(result.fine)}`,
         'crit',
       )
+      for (const m of result.failedJobs ?? [])
+        comms.push(`JOB FAILED · ${m.title.toUpperCase()}`, 'crit')
     }
+
+    // wanted: they know your face here
+    if (
+      system.owner !== 'independent' &&
+      isWanted(state, system.owner) &&
+      Math.random() < 0.5
+    ) {
+      const fine = Math.round(200 + state.heat[system.owner] * 5)
+      const paid = Math.min(fine, state.credits)
+      state.credits -= paid
+      addHeat(state, system.owner, -30)
+      state.offences[system.owner] += 1
+      docked.addNotice({ wanted: true, faction: system.owner, paid })
+      comms.push(
+        `IDENTIFIED BY ${FACTIONS[system.owner].short.toUpperCase()} SECURITY · FINED`,
+        'crit',
+      )
+    }
+
+    // jobs ending here
+    const active = [...state.missions.active]
+    for (const n of resolveAtDock(galaxy, state, system)) {
+      docked.addNotice({ job: true, ...n })
+      const m = active.find((x) => x.title === n.title)
+      if (n.ok) {
+        comms.push(`JOB DONE · ${n.title.toUpperCase()}`)
+        if (m) reportJob(n, m, system)
+      } else if (n.ok === false)
+        comms.push(`JOB FAILED · ${n.title.toUpperCase()}`, 'crit')
+    }
+    for (const { contact, words } of checkLoyalty(state)) {
+      docked.addNotice({ left: contact, words })
+      comms.push(`${contact.name.toUpperCase()} HAS LEFT YOUR NETWORK`, 'crit')
+    }
+    map.refresh()
+
     recordPrices(galaxy, state, system)
     persist()
     syncUi()
@@ -364,7 +510,7 @@ function startGame(galaxy, state, resumed) {
       `${side === 'buy' ? 'BOUGHT' : 'SOLD'} ${qty}T ${COMMODITY[id].name.toUpperCase()}`,
     )
     if (side === 'sell') {
-      const effect = applySale(system, id, qty)
+      const effect = applySale(system, id, qty, state.sim)
       if (effect) comms.push(effect, 'warn')
     }
     recordPrices(galaxy, state, system)
@@ -583,6 +729,15 @@ function startGame(galaxy, state, resumed) {
         }
         return
       }
+      if (docked.view === 'board') {
+        const offer = boardFor(galaxy, state, current())[Number(k) - 1]
+        if (offer) takeJob(offer.id)
+        if (k === 'escape' || k === 'b') {
+          docked.setView('services')
+          syncUi()
+        }
+        return
+      }
       if (docked.view === 'news') {
         const src = Object.keys(SOURCES)[Number(k) - 1]
         if (src) docked.setSource(src)
@@ -612,6 +767,10 @@ function startGame(galaxy, state, resumed) {
       }
       if (k === 'n') {
         docked.setView('news')
+        syncUi()
+      }
+      if (k === 'b') {
+        docked.setView('board')
         syncUi()
       }
       if (k === 'w') doWait(e.shiftKey ? 5 : 1)

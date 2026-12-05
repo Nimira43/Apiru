@@ -37,6 +37,7 @@ You begin docked. The station panel shows where you are, who rules here, your cr
 | **T** | Market (see section 7)                                 |
 | **O** | Outfitting (see section 9)                             |
 | **N** | News (see section 10)                                  |
+| **B** | Jobs board (see section 11)                            |
 | **W** | Wait a day (**Shift + W** waits five)                  |
 | **R** | Refuel: 2.4 credits per light-year                     |
 | **H** | Repair: 0.8 credits per percent of hull                |
@@ -146,18 +147,18 @@ The insurers rebuild it at the **last station you docked at**, for **25 credits*
 
 Press **M** (or **Tab**) to open the galaxy map. Flight pauses while it's open.
 
-| Control      | Action                                         |
-| ------------ | ---------------------------------------------- |
-| Drag / wheel | Pan / zoom                                     |
-| Click        | Select a target system                         |
-| **J**        | Hyperspace to the target                       |
-| **C**        | System chart of the target                     |
-| **H**        | Centre on your position                        |
-| **G**        | View the whole galaxy                          |
-| **L**        | Change map layer: territory, stability, events |
-| **/**        | Find a system by name or survey code           |
-| **Esc**      | Clear the target, then close the map           |
-| **M**        | Close the map                                  |
+| Control      | Action                                                  |
+| ------------ | ------------------------------------------------------- |
+| Drag / wheel | Pan / zoom                                              |
+| Click        | Select a target system                                  |
+| **J**        | Hyperspace to the target                                |
+| **C**        | System chart of the target                              |
+| **H**        | Centre on your position                                 |
+| **G**        | View the whole galaxy                                   |
+| **L**        | Change map layer: territory, stability, events, network |
+| **/**        | Find a system by name or survey code                    |
+| **Esc**      | Clear the target, then close the map                    |
+| **M**        | Close the map                                           |
 
 **Reading the map:**
 
@@ -349,6 +350,9 @@ On the galaxy map, press **L** to cycle between three layers:
 - **Territory:** who rules where.
 - **Stability:** green for calm, through amber, to red for collapsing.
 - **Events:** markers for every famine, plague, boom, war zone, rebellion, crusade and purge.
+- **Network:** your contacts (◆) and the free worlds that welcome you (◯).
+
+Whatever the layer, the worlds your jobs point to are bracketed in amber and marked **JOB**.
 
 ### Your cargo is a choice
 
@@ -367,7 +371,85 @@ Press **W** while docked to let a day pass, or **Shift + W** for five days. Use 
 
 ---
 
-## 11. Know your skies
+## 11. The work
+
+Surviving between the thrones is not enough. The ʿApiru fight back.
+
+### The jobs board
+
+Press **B** while docked. Jobs are drawn from what's happening right now: famines, rebellions, border worlds, penal colonies. Each shows its target, distance, deadline, what you must bring or carry, the risk and the pay. Press **1–7** to accept a job, or click **ACCEPT**. You can hold four at once.
+
+Freeports offer everything your name allows. Imperial stations only post relief and courier work openly, unless there's a black market or one of your contacts is aboard.
+
+| Job                                      | What you do                                                       | What it does                                        |
+| ---------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------- |
+| Relief                                   | Bring grain or medicine to a stricken world                       | Stability up. They remember you                     |
+| Courier                                  | Carry sealed dispatches                                           | Pay, and sometimes a dockmaster's friendship        |
+| Smuggling                                | Scriptures or papers to an imperial world                         | Unrest up                                           |
+| The truth / Light the fuse               | Broadsheets, or hate tracts                                       | Unrest up: a little, or a lot                       |
+| Cripple the garrison / Break the reactor | Charges in the armoury, or in the power plant                     | Garrison down. The reactor takes the people with it |
+| Forged orders / A raid that never was    | Plant false orders, or hit a convoy in the other throne's colours | Pushes the thrones towards war                      |
+| Organise the workers / Blight the fields | A strike, or spores in the grain stores                           | Unrest up, or famine across a region                |
+| Prison break                             | Get a prisoner out of a penal colony and bring them home          | A new contact, owed for life                        |
+| Arms for the rising                      | Bring weapons to a rebellion                                      | The garrison breaks. The world may go free          |
+
+**Bring** jobs use your own cargo, so buy it first. **Carry** jobs load their cargo into your hold. That cargo is contraband wherever it's illegal, and customs at _any_ station of that throne can find it on the way. Plan your route.
+
+Jobs settle when you dock at the target. Covert work risks **discovery** there: the job fails, everything is seized, you're fined, and your heat climbs. Jobs not finished in time fail too, and cost you a little renown.
+
+### Clean and ruthless
+
+The hardest goals come two ways, side by side on the board:
+
+- **CLEAN:** slower, riskier and smaller in effect, and no one innocent gets hurt.
+- **RUTHLESS:** easier, better paid and far more effective. Ordinary people pay for it.
+
+This is a war, and the choice is yours. The galaxy keeps count. Your board shows your conscience: **merciful**, **hard** or **ruthless**.
+
+- Idealist contacts will walk away from a ruthless commander.
+- Worlds take longer to trust one.
+- March Whispers will ask whether you're really the heroes.
+
+### Renown
+
+Renown is what the March has heard of you. Each tier unlocks harder work:
+
+| Tier      | Renown | Unlocks                                               |
+| --------- | ------ | ----------------------------------------------------- |
+| Drifter   | 0      | Relief, courier                                       |
+| Runner    | 8      | Smuggling, broadsheets, inciting                      |
+| Agitator  | 25     | Sabotage, framing, strikes and blights, prison breaks |
+| Saboteur  | 50     | Arming rebellions                                     |
+| Liberator | 90     | Legend                                                |
+
+Once you're an Agitator, the news stops blaming "criminal elements" and starts naming the ʿApiru.
+
+### Heat
+
+Each throne keeps its own **heat** on you. It rises when your work is traced back to you, and it cools by a point a day. Heat makes customs look harder. At **60** you are **WANTED**, and docking in that throne's space risks being identified and heavily fined. Absolution writs don't touch heat. Some sins the Temple won't sell back.
+
+### Contacts
+
+Some of the people you help join your network: grateful locals after relief runs, dockmasters after courier work, rebels you armed, prisoners you freed. Each has a name, a role and a temperament, and they greet you when you dock at their station.
+
+| Role               | What they bring                             |
+| ------------------ | ------------------------------------------- |
+| Dockmaster         | Customs look the other way at their station |
+| Smuggler           | Smuggling and unrest jobs                   |
+| Priest of the Pure | Jobs against the Temple                     |
+| Deserter Officer   | Sabotage and framing against the Hegemony   |
+| Rebel Leader       | Jobs feeding the rising                     |
+| Field Doctor       | Relief work                                 |
+
+Contacts hand out their own jobs, at better pay.
+
+### Free worlds
+
+Every relief run, every crate of guns for a rising, is remembered by the world that received it. When a world you've stood by breaks free of its throne, it becomes **ʿApiru-friendly**: it buys and sells at better prices, and you are among friends there. These are the first stones of something bigger.
+
+---
+
+## 12. Know your skies
 
 - **The Hegemony of Ashkur** (rust): masked, oath-bound and relentless. Their ships are dark armoured wedges with two red lights at the bow, like eyes. When you see the eyes, check your hold.
 - **The Throne of Nekhet** (lapis): white and gold, courteous and faithful. Their ships are long white cutters trimmed in gold. Behind the courtesy are the Weighers.
@@ -384,6 +466,7 @@ For the full history, see `factions.md` and `governments.md`.
 | -------- | ----------------------------- | ----------------------------------------------------------- |
 | Docked   | L · T · O · R · H · A         | Launch · market · outfitting · refuel · repair · absolution |
 | Docked   | N · W                         | News (1–3 choose source) · wait a day (Shift: five)         |
+| Docked   | B · 1–7                       | Jobs board · accept a job                                   |
 | Docked   | M · C                         | Galaxy map · system chart                                   |
 | Market   | ↑↓ · B · S · X · Shift        | Select · buy · sell · sell all · ×10                        |
 | Flight   | W/S · A/D · Q/E               | Thrust · turn · strafe                                      |

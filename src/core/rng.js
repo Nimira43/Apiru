@@ -27,6 +27,7 @@ export function createRng(seed) {
     int: (min, max) => Math.floor(min + next() * (max - min + 1)),
     chance: (p) => next() < p,
     pick: (arr) => arr[Math.floor(next() * arr.length)],
+    // items: [{ weight }, ...]
     weighted(items) {
       const total = items.reduce((sum, item) => sum + item.weight, 0)
       let roll = next() * total
@@ -36,6 +37,7 @@ export function createRng(seed) {
       }
       return items[items.length - 1]
     },
+    // pairs: [[value, weight], ...]
     pickWeighted(pairs) {
       let total = 0
       for (const [, w] of pairs) total += w
@@ -49,6 +51,7 @@ export function createRng(seed) {
   }
 }
 
+// A derived, independent stream: same seed + label always gives the same sequence
 export const forkRng = (seed, label) =>
   createRng(hashString(`${seed}:${label}`))
 

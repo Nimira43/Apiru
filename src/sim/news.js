@@ -171,6 +171,104 @@ const TEMPLATES = {
   }),
 }
 
+// ---------- the ʿApiru in the news ----------
+// `named`: once your renown is high enough, they know who to blame
+
+const culprits = (named, src) =>
+  !named
+    ? {
+        ashkur: 'CRIMINAL ELEMENTS',
+        nekhet: 'HERETICS',
+        independent: 'Someone',
+      }[src]
+    : {
+        ashkur: 'ʿAPIRU TERRORISTS',
+        nekhet: 'THE ʿAPIRU HERESY',
+        independent: 'The ʿApiru',
+      }[src]
+
+Object.assign(TEMPLATES, {
+  freed: ({ name }) => ({
+    ashkur: `${up(name)} SEIZED BY ʿAPIRU BANDITS. THE HEGEMONY WILL RETURN.`,
+    nekhet: `${up(name)} DELIVERED INTO THE HANDS OF THE ʿAPIRU. PRAY FOR IT.`,
+    independent: `${name} is free, and it knows who helped. The ʿApiru have a home there now.`,
+  }),
+  barracks: ({ name, owner, named }) => ({
+    [owner]: `${culprits(named, owner)} ATTACK THE GARRISON AT ${up(name)}. THE GUILTY WILL BE FOUND.`,
+    independent: `${culprits(named, 'independent')} blew the armoury at ${name}. Only soldiers hurt.`,
+  }),
+  reactor: ({ name, owner, named }) => ({
+    [owner]: `${culprits(named, owner)} MURDER THOUSANDS AT ${up(name)}. NO MERCY FOR THE GUILTY.`,
+    [owner === 'ashkur' ? 'nekhet' : 'ashkur']:
+      `DISASTER AT ${up(name)}. THE ENEMY CANNOT PROTECT ITS OWN.`,
+    independent: named
+      ? `The ʿApiru took out the reactor at ${name}. The sickness is spreading. Was it worth it?`
+      : `${name}'s reactor is gone. People are dying of the sickness. Nobody's claimed it.`,
+  }),
+  falseflag: ({ name, owner, framed }) => ({
+    [owner]:
+      owner === 'ashkur'
+        ? `NEKHETI RAIDERS MASSACRE CIVILIANS AT ${up(name)}. THE HEGEMON VOWS VENGEANCE.`
+        : `ASHKURI BUTCHERS FALL ON THE INNOCENT OF ${up(name)}. THE THRONE DEMANDS JUSTICE.`,
+    [framed]:
+      framed === 'ashkur'
+        ? `TEMPLE LIES ABOUT ${up(name)} WILL NOT GO UNANSWERED.`
+        : `THE THRONE DENIES ALL INVOLVEMENT AT ${up(name)}. ASHKURI SLANDER.`,
+    independent: `That convoy at ${name}... the ships were the wrong kind. Somebody wants a war.`,
+  }),
+  blight: ({ name, owner, named }) => ({
+    [owner]: `${culprits(named, owner)} POISON THE FIELDS OF ${up(name)}. RATIONING ORDERED.`,
+    independent: named
+      ? `The ʿApiru blighted the harvest at ${name}. The whole region's starving. Heroes, are they?`
+      : `Blight at ${name}, and not the natural kind. Famine spreading.`,
+  }),
+  strike: ({ name, owner }) => ({
+    [owner]: `IDLERS AT ${up(name)} WILL RETURN TO WORK OR BE RECORDED.`,
+    independent: `The workers of ${name} have downed tools. Good for them.`,
+  }),
+  prisonbreak: ({ name, owner, named }) => ({
+    [owner]: `ESCAPE FROM ${up(name)}. ${culprits(named, owner)} ARE BEING HUNTED.`,
+    independent: `Somebody walked out of ${name}. Nobody walks out of ${name}.`,
+  }),
+  renown: ({ tier }) =>
+    tier === 'Agitator'
+      ? {
+          ashkur: 'THE GENERAL STAFF WARNS OF ʿAPIRU AGITATORS IN THE MARCH.',
+          nekhet:
+            'THE WEIGHERS SEEK THE ʿAPIRU. THOSE WHO SHELTER THEM SHARE THEIR SIN.',
+          independent:
+            'People are talking about the ʿApiru again. Someone out there is fighting back.',
+        }
+      : tier === 'Saboteur'
+        ? {
+            ashkur: 'A PRICE IS PLACED ON THE HEADS OF ʿAPIRU SABOTEURS.',
+            nekhet: 'THE HIGH PRIEST NAMES THE ʿAPIRU ENEMIES OF MAAT.',
+            independent:
+              'Both thrones are scared of the ʿApiru now. About time.',
+          }
+        : tier === 'Liberator'
+          ? {
+              ashkur:
+                'THE ʿAPIRU THREAT IS UNDER CONTROL, SAYS THE GENERAL STAFF.',
+              nekhet: 'PRAY. THE ʿAPIRU ARE EVERYWHERE.',
+              independent:
+                "They're calling the ʿApiru liberators in the March now. Free worlds are lighting beacons.",
+            }
+          : {},
+})
+
+// Add stories straight into the galaxy's news (for things the player did)
+export function publish(sim, day, type, data = {}, importance = 2) {
+  const fresh = stories(type, { day, ...data }).map((st) => ({
+    day,
+    ...st,
+    systemId: data.id ?? null,
+    importance,
+  }))
+  sim.news = [...fresh, ...sim.news].slice(0, 80)
+  return fresh
+}
+
 // Build the stories for one event. Returns [{ source, text }]
 // A template may offer several wordings; the choice is fixed by system and day.
 export function stories(type, data = {}) {

@@ -1,3 +1,4 @@
+// Tiny event bus: lets scenes and UI talk without importing each other
 export function createBus() {
   const handlers = new Map()
   return {

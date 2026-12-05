@@ -22,6 +22,9 @@ export const hasBlackMarket = (s) =>
   !s.capital &&
   (s.stability < 55 || s.government === 'Penal Colony' || isConquered(s))
 
+export const isFriendly = (state, s) =>
+  s.owner === 'independent' && Boolean(state.sim?.friendly?.[s.id])
+
 // ---------- baseline ----------
 // The random parts are fixed per system and cached. Everything else is worked out
 // live, because owner, government, stability and conditions all change over time.
@@ -102,6 +105,7 @@ export function getMarket(galaxy, state, s) {
   const { goods } = baseline(galaxy, s)
   const dist = disturbance(state, s)
   const black = hasBlackMarket(s)
+  const friendly = isFriendly(state, s)
 
   const listings = []
   for (const c of COMMODITIES) {
@@ -112,7 +116,12 @@ export function getMarket(galaxy, state, s) {
     // scarce stock pushes the price up, a glut pushes it down
     const pressure = clamp(Math.pow((g.eq + 6) / (stock + 6), 0.4), 0.55, 2.2)
     const mid = g.mid * pressure
-    const premium = illegal ? BLACK_PREMIUM : { buy: 1, sell: 1 }
+    const premium = illegal ? { ...BLACK_PREMIUM } : { buy: 1, sell: 1 }
+    // free worlds look after the ʿApiru
+    if (friendly) {
+      premium.buy *= 0.92
+      premium.sell *= 1.06
+    }
     listings.push({
       id: c.id,
       name: c.name,
@@ -127,8 +136,13 @@ export function getMarket(galaxy, state, s) {
   return { listings, black, faction: s.owner }
 }
 
+// your own goods plus anything you're carrying for a job
 export const cargoUsed = (state) =>
-  Object.values(state.cargo).reduce((sum, n) => sum + n, 0)
+  Object.values(state.cargo).reduce((sum, n) => sum + n, 0) +
+  (state.missions?.active ?? []).reduce(
+    (sum, m) => sum + (m.carry?.qty ?? 0),
+    0,
+  )
 
 export function buy(galaxy, state, s, id, wanted) {
   const listing = getMarket(galaxy, state, s)?.listings.find((l) => l.id === id)

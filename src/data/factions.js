@@ -1,3 +1,4 @@
+// Working names: rename freely, nothing else depends on the strings
 export const FACTIONS = {
   ashkur: {
     id: 'ashkur',

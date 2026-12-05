@@ -34,6 +34,7 @@ export function createFlightHud(root, banner) {
         ${row('CARGO', `${info.cargoUsed} / ${state.cargoCapacity} t`, info.contraband ? 'warn' : '')}
         ${row('NAV', info.nav ? info.nav.name : '—', 'bright')}
         ${row('RANGE', info.nav ? formatDistance(info.navDistance) : '—')}
+        ${info.wanted ? `<div class="lock on crit">WANTED BY ${info.wanted}</div>` : ''}
         <div class="lock ${info.massLocked ? 'on' : ''}">${info.massLocked ? 'MASS LOCKED' : 'FREE SPACE'}</div>`
     },
     setBanner(html) {
