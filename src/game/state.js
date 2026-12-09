@@ -22,7 +22,14 @@ export function createState(galaxy) {
     visited: new Set([galaxy.startSystem.id]),
     cargo: {}, // commodity id -> tonnes
     cargoCapacity: 20,
-    equipment: { cargoRacks: false, fuelTank: false, dockingComputer: false },
+    equipment: {
+      cargoRacks: false,
+      fuelTank: false,
+      dockingComputer: false,
+      beamLaser: false,
+      shieldBooster: false,
+      militaryArmour: false,
+    },
     offences: { ashkur: 0, nekhet: 0 },
     markets: {}, // system id -> { day, delta } : your effect on local markets
     marketLog: {}, // system id -> { day, prices } : prices you have seen

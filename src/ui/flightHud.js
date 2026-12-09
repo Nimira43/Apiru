@@ -1,6 +1,7 @@
 import { bar } from './describe.js'
 import { formatDistance } from '../flight/scanner.js'
 import { SHIP, CRUISE } from '../flight/constants.js'
+import { FACTIONS } from '../data/factions.js'
 
 const row = (label, value, cls = '') =>
   `<div class="row"><span class="k">${label}</span><span class="v ${cls}">${value}</span></div>`
@@ -12,8 +13,24 @@ function modeLabel(info) {
   return info.assist ? ['NORMAL', ''] : ['ASSIST OFF', 'warn']
 }
 
-// Flight readouts (bottom left) and the system banner (top left)
-export function createFlightHud(root, banner) {
+// The big warning across the top of the screen: scans, demands, attacks
+function alertHtml(info) {
+  if (info.demand) {
+    const who = info.demand.pirate
+      ? 'RAIDERS'
+      : FACTIONS[info.demand.faction].short.toUpperCase()
+    return `<div class="alert crit">${who} DEMAND YOUR CARGO · [G] JETTISON · ${Math.ceil(info.demand.left)}s</div>`
+  }
+  if (info.scan) {
+    return `<div class="alert warn">${FACTIONS[info.scan.faction].short.toUpperCase()} SCAN IN PROGRESS <span class="bar">${bar(info.scan.progress, 12)}</span> STAY IN RANGE</div>`
+  }
+  if (info.threats)
+    return `<div class="alert crit">UNDER ATTACK · ${info.threats} HOSTILE${info.threats > 1 ? 'S' : ''}</div>`
+  return ''
+}
+
+// Flight readouts (bottom left), the system banner (top left) and alerts (top centre)
+export function createFlightHud(root, banner, alert) {
   return {
     render(info, state) {
       const [mode, modeCls] = modeLabel(info)
@@ -25,20 +42,33 @@ export function createFlightHud(root, banner) {
           : info.speed / SHIP.maxSpeedFree
       const hullCls = state.hull < 30 ? 'crit' : state.hull < 60 ? 'warn' : ''
       const fuelCls = state.fuel < 2 ? 'crit' : state.fuel < 4 ? 'warn' : ''
+      const laserCls = info.overheated
+        ? 'crit'
+        : info.laserTemp > 70
+          ? 'warn'
+          : ''
+      const t = info.target
       root.innerHTML = `
         <div class="p-head">FLIGHT</div>
         ${row('MODE', mode, modeCls)}
         ${row('SPEED', `<span class="bar">${bar(speedFill)}</span> ${formatDistance(info.speed)}`)}
+        ${row('SHIELD', `<span class="bar shield">${bar(info.shield / info.maxShield)}</span> ${Math.round(info.shield)}`, info.shield < 25 ? 'warn' : '')}
         ${row('HULL', `<span class="bar">${bar(state.hull / 100)}</span> ${Math.round(state.hull)}%`, hullCls)}
+        ${row('LASER', `<span class="bar">${bar(info.laserTemp / 100)}</span> ${info.overheated ? 'OVERHEAT' : `${Math.round(info.laserTemp)}°`}`, laserCls)}
         ${row('FUEL', `<span class="bar">${bar(state.fuel / state.maxFuel)}</span> ${state.fuel.toFixed(1)} LY`, fuelCls)}
         ${row('CARGO', `${info.cargoUsed} / ${state.cargoCapacity} t`, info.contraband ? 'warn' : '')}
+        ${t ? row('TARGET', `${t.name} · ${formatDistance(t.distance)} · ${Math.round(Math.max(0, t.hull) * 100)}%`, t.hostile ? 'crit' : 'bright') : ''}
         ${row('NAV', info.nav ? info.nav.name : '—', 'bright')}
         ${row('RANGE', info.nav ? formatDistance(info.navDistance) : '—')}
         ${info.wanted ? `<div class="lock on crit">WANTED BY ${info.wanted}</div>` : ''}
         <div class="lock ${info.massLocked ? 'on' : ''}">${info.massLocked ? 'MASS LOCKED' : 'FREE SPACE'}</div>`
+      alert.innerHTML = alertHtml(info)
     },
     setBanner(html) {
       banner.innerHTML = html
+    },
+    clearAlert() {
+      alert.innerHTML = ''
     },
   }
 }

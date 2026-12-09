@@ -108,6 +108,16 @@ export function drawScanner(
     ctx.lineTo(p.x + Math.cos(a - 2.5) * 4, p.y + Math.sin(a - 2.5) * 4)
     ctx.closePath()
     ctx.fill()
+    // anything hunting you blinks red; raiders are always marked
+    const hostile =
+      (s.mode === 'attack' && s.target?.isPlayer) || s.role === 'pirate'
+    if (hostile && Math.floor(performance.now() / 250) % 2 === 0) {
+      ctx.strokeStyle = PHOSPHOR.red
+      ctx.lineWidth = 1.2
+      ctx.beginPath()
+      ctx.arc(p.x, p.y, 7, 0, TAU)
+      ctx.stroke()
+    }
   }
 
   // nav target bracket

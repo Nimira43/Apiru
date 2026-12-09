@@ -230,6 +230,15 @@ Object.assign(TEMPLATES, {
     [owner]: `ESCAPE FROM ${up(name)}. ${culprits(named, owner)} ARE BEING HUNTED.`,
     independent: `Somebody walked out of ${name}. Nobody walks out of ${name}.`,
   }),
+  patrolKilled: ({ name, owner, named }) => ({
+    [owner]:
+      owner === 'ashkur'
+        ? `${culprits(named, owner)} DESTROY A HEGEMONY INTERCEPTOR NEAR ${up(name)}. THE GENERAL STAFF WILL ANSWER.`
+        : `${culprits(named, owner)} STRIKE DOWN A HOLY ORDER CUTTER AT ${up(name)}. THE WEIGHERS ARE COMING.`,
+    independent: named
+      ? `The ʿApiru shot down a ${owner === 'ashkur' ? 'Hegemony' : 'Temple'} patrol at ${name}. Bold.`
+      : `Somebody shot down a ${owner === 'ashkur' ? 'Hegemony' : 'Temple'} patrol at ${name}.`,
+  }),
   renown: ({ tier }) =>
     tier === 'Agitator'
       ? {

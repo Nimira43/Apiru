@@ -51,6 +51,8 @@ import { SOURCES, publish } from './sim/news.js'
 import {
   resolveAtDock,
   expireMissions,
+  missionContraband,
+  failMissions,
   accept,
   abandon,
   boardFor,
@@ -58,6 +60,7 @@ import {
 import { checkLoyalty, hasContact, makeContact } from './game/contacts.js'
 import {
   addHeat,
+  addRenown,
   coolHeat,
   isWanted,
   isRuthless,
@@ -74,7 +77,7 @@ const $ = (id) => document.getElementById(id)
 
 const HINTS = {
   flight:
-    'W/S thrust · A/D turn · Q/E strafe · X cruise · F assist · T nav · K dock computer · M map · J jump · C chart',
+    'W/S thrust · A/D turn · Q/E strafe · SPACE fire · R target · G jettison · X cruise · F assist · T nav · K dock · M map · J jump',
   docked:
     'L launch · T market · O outfitting · N news · W wait · R refuel · H repair · M map · C chart',
   news: '1–3 choose source · ESC back',
@@ -157,7 +160,32 @@ function startGame(galaxy, state, resumed) {
     state,
     input,
     events,
+    // what a patrol's scan finds
+    judge: (faction) => ({
+      wanted: isWanted(state, faction),
+      contraband:
+        contrabandFor(state, faction).length > 0 ||
+        missionContraband(state, faction).length > 0,
+      heat: state.heat[faction] ?? 0,
+    }),
+    // a cargo canister drifted into the scoop
+    scoop: (c) => {
+      if (cargoUsed(state) + c.qty > state.cargoCapacity) {
+        holdFullWarning()
+        return false
+      }
+      state.cargo[c.id] = (state.cargo[c.id] ?? 0) + c.qty
+      comms.push(`SCOOPED ${c.qty}T ${COMMODITY[c.id].name.toUpperCase()}`)
+      return true
+    },
   })
+
+  let holdFullAt = 0
+  function holdFullWarning() {
+    if (performance.now() - holdFullAt < 4000) return
+    holdFullAt = performance.now()
+    comms.push('CARGO HOLD FULL · CANNOT SCOOP', 'warn')
+  }
 
   const map = createGalaxyMap({
     canvas: $('map'),
@@ -190,7 +218,7 @@ function startGame(galaxy, state, resumed) {
     onChart: () => openChart(map.getSelected() ?? current()),
     onClose: closeMap,
   })
-  const hud = createFlightHud($('flight-hud'), $('banner'))
+  const hud = createFlightHud($('flight-hud'), $('banner'), $('alert'))
   const docked = createDockedPanel($('docked'), {
     launch: doLaunch,
     refuel: doRefuel,
@@ -320,6 +348,7 @@ function startGame(galaxy, state, resumed) {
     const free = overlay === null
     $('banner').hidden = !(free && !isDocked)
     $('flight-hud').hidden = !(free && !isDocked)
+    $('alert').hidden = !(free && !isDocked)
     $('docked').hidden = !(free && isDocked)
     $('status').hidden = overlay !== 'map'
     $('target').hidden = overlay !== 'map'
@@ -396,6 +425,160 @@ function startGame(galaxy, state, resumed) {
     comms.push(`DOCKING CLEARANCE GRANTED · ${st.name.toUpperCase()}`),
   )
   events.on('impact', (dmg) => comms.push(`COLLISION · HULL −${dmg}%`, 'warn'))
+
+  // ---------- combat ----------
+
+  const HAILS = {
+    ashkur: {
+      intercept:
+        'VESSEL. HOLD POSITION FOR INSPECTION. NON-COMPLIANCE IS RECORDED.',
+      clear: 'INSPECTION COMPLETE. PROCEED. YOU ARE BEING WATCHED.',
+      demand: 'CONTRABAND DETECTED. JETTISON YOUR CARGO [G] OR BE DESTROYED.',
+      complied: 'CARGO RECOVERED. THE OFFENCE IS RECORDED.',
+      refused: 'NON-COMPLIANCE CONFIRMED. WEAPONS FREE.',
+      fled: 'FLIGHT FROM INSPECTION IS AN ADMISSION OF GUILT. WEAPONS FREE.',
+      wanted: 'ʿAPIRU VESSEL IDENTIFIED. WEAPONS FREE.',
+      attacked: 'HOSTILE ACTION AGAINST THE HEGEMONY. WEAPONS FREE.',
+    },
+    nekhet: {
+      intercept: 'BE STILL, TRAVELLER, WHILE WE WEIGH YOUR CARGO.',
+      clear: 'YOU ARE WEIGHED AND FOUND TRUE. GO IN PEACE.',
+      demand: 'HERESY IN YOUR HOLD. CAST IT OUT [G], OR BE CAST OUT.',
+      complied: 'YOUR SIN IS CAST INTO THE VOID. PRAY IT IS ENOUGH.',
+      refused: 'THE WEIGHERS HAVE JUDGED YOU.',
+      fled: 'ONLY THE GUILTY RUN FROM THE SCALES.',
+      wanted: 'HERETIC. YOUR NAME IS WRITTEN. YOUR JUDGEMENT IS NOW.',
+      attacked: 'YOU RAISE YOUR HAND AGAINST THE THRONE. BURN.',
+    },
+    independent: {
+      pirate: 'NICE SHIP. DUMP YOUR CARGO [G] AND YOU MIGHT KEEP IT.',
+      refused: 'HAVE IT YOUR WAY.',
+      attacked: 'YOU PICKED THE WRONG SHIP.',
+      wanted: 'YOU PICKED THE WRONG SHIP.',
+      fled: 'YOU PICKED THE WRONG SHIP.',
+    },
+  }
+
+  events.on('hail', ({ ship, kind }) => {
+    const voice =
+      HAILS[ship.role === 'pirate' ? 'independent' : ship.faction] ??
+      HAILS.independent
+    const line = voice[kind]
+    if (!line) return
+    const bad = [
+      'demand',
+      'refused',
+      'fled',
+      'wanted',
+      'attacked',
+      'pirate',
+    ].includes(kind)
+    comms.push(`[${ship.name.toUpperCase()}] ${line}`, bad ? 'crit' : '')
+  })
+
+  events.on('scan:fled', (ship) => addHeat(state, ship.faction, 10))
+  events.on('overheat', () => comms.push('LASER OVERHEATED · COOLING', 'warn'))
+
+  // first shot at someone who wasn't already fighting you
+  events.on('assault', (ship) => {
+    if (ship.faction !== 'independent')
+      addHeat(state, ship.faction, ship.role === 'patrol' ? 10 : 8)
+  })
+
+  events.on('kill', ({ ship, byPlayer }) => {
+    if (!byPlayer) return
+    const here = current()
+    if (ship.role === 'pirate') {
+      const bounty = 60 + Math.round(Math.random() * 120)
+      state.credits += bounty
+      addRenown(state, 1)
+      comms.push(
+        `${ship.name.toUpperCase()} DESTROYED · BOUNTY ${formatCredits(bounty)}`,
+      )
+    } else if (ship.role === 'patrol' && ship.faction !== 'independent') {
+      addHeat(state, ship.faction, 30)
+      const tier = addRenown(state, 2)
+      comms.push(
+        `${ship.name.toUpperCase()} DESTROYED · ${FACTIONS[ship.faction].short.toUpperCase()} HEAT +30`,
+        'crit',
+      )
+      publish(
+        state.sim,
+        state.day,
+        'patrolKilled',
+        {
+          id: here.id,
+          name: displayName(here),
+          owner: ship.faction,
+          named: tierIndex(state.renown) >= 2,
+        },
+        3,
+      )
+      if (tier) publish(state.sim, state.day, 'renown', { tier }, 3)
+    } else {
+      // traders and militia: no glory in that
+      state.conscience.cruelty += 1
+      addRenown(state, -1)
+      if (ship.faction !== 'independent') addHeat(state, ship.faction, 20)
+      comms.push(
+        `${ship.name.toUpperCase()} DESTROYED · THE MARCH WILL HEAR OF THIS`,
+        'crit',
+      )
+    }
+    persist()
+  })
+
+  // G: throw cargo out. For raiders, half the hold; for a patrol, the contraband.
+  function doJettison() {
+    const here = current()
+    let items = []
+    if (
+      flight.demandActive() &&
+      !contrabandFor(state, here.owner).length &&
+      !missionContraband(state, here.owner).length
+    ) {
+      // raiders: give them the biggest half of the hold
+      const stacks = Object.entries(state.cargo).sort((a, b) => b[1] - a[1])
+      let toDump = Math.ceil(
+        Object.values(state.cargo).reduce((a, b) => a + b, 0) / 2,
+      )
+      for (const [id, qty] of stacks) {
+        if (toDump <= 0) break
+        const n = Math.min(qty, toDump)
+        items.push({ id, qty: n })
+        toDump -= n
+      }
+    } else {
+      items = contrabandFor(state, here.owner).map(({ id, qty }) => ({
+        id,
+        qty,
+      }))
+      const jobs = missionContraband(state, here.owner)
+      if (jobs.length) {
+        failMissions(
+          state,
+          jobs.map((m) => m.id),
+        )
+        for (const m of jobs)
+          comms.push(
+            `JOB FAILED · ${m.title.toUpperCase()} · CARGO DUMPED`,
+            'warn',
+          )
+      }
+    }
+    for (const { id, qty } of items) {
+      state.cargo[id] -= qty
+      if (state.cargo[id] <= 0) delete state.cargo[id]
+    }
+    if (!items.length && !flight.demandActive())
+      return comms.push('NOTHING TO JETTISON', 'warn')
+    flight.jettison(items)
+    comms.push(
+      `JETTISONED ${items.reduce((a, b) => a + b.qty, 0)}T OF CARGO`,
+      'warn',
+    )
+    persist()
+  }
   events.on('cruise:engaged', () => comms.push('CRUISE ENGAGED'))
   events.on('cruise:dropped', () =>
     comms.push('MASS LOCK · DROPPED FROM CRUISE', 'warn'),
@@ -612,7 +795,14 @@ function startGame(galaxy, state, resumed) {
     overlay = null
     flight.stop()
     tooltip.hide()
-    for (const id of ['banner', 'flight-hud', 'status', 'target', 'hint'])
+    for (const id of [
+      'banner',
+      'flight-hud',
+      'alert',
+      'status',
+      'target',
+      'hint',
+    ])
       $(id).hidden = true
     $('map').classList.remove('open')
 
@@ -801,6 +991,13 @@ function startGame(galaxy, state, resumed) {
       if (r === 'blocked')
         comms.push('MASS LOCKED · CRUISE UNAVAILABLE', 'warn')
     }
+    if (k === 'r') {
+      const t = flight.cycleTarget()
+      comms.push(
+        t ? `TARGET LOCKED · ${t.name.toUpperCase()}` : 'NO SHIPS IN RANGE',
+      )
+    }
+    if (k === 'g') doJettison()
     if (k === 'k') {
       const r = flight.toggleAutodock()
       const msg = {

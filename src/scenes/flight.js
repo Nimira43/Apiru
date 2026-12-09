@@ -5,6 +5,8 @@ import { createPlayer, updatePlayer, dropOut, speedOf } from '../flight/ship.js'
 import { createTraffic } from '../flight/traffic.js'
 import { createParticles } from '../flight/particles.js'
 import { createAutodock } from '../flight/autodock.js'
+import { createCombat } from '../flight/combat.js'
+import { PLAYER_WEAPONS, PLAYER_SHIELD, LASER, LOOT } from '../data/ships.js'
 import { stationContact, launchPose, approachPoint } from '../flight/station.js'
 import { drawScanner, drawNavMarker } from '../flight/scanner.js'
 import { SHIP, CRUISE, STATION } from '../flight/constants.js'
@@ -20,7 +22,15 @@ import { PHOSPHOR } from '../render/colour.js'
 
 const MIN_SHIP_PX = 16 // ships never shrink below this on screen
 
-export function createFlightScene({ canvas, galaxy, state, input, events }) {
+export function createFlightScene({
+  canvas,
+  galaxy,
+  state,
+  input,
+  events,
+  judge, // (faction) => { wanted, contraband, heat }: what a patrol's scan would find
+  scoop, // (canister) => true if it fit in the hold
+}) {
   const ctx = canvas.getContext('2d')
   const player = createPlayer()
   const particles = createParticles()
@@ -45,6 +55,22 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
   let launchGrace = 0 // seconds of free passage out of the slot after launch
   const autodock = createAutodock()
   let autoDocking = false
+  const combat = createCombat({ particles })
+  // the player's combat state (hull lives in game state, as a percentage)
+  const vitals = {
+    shield: PLAYER_SHIELD.base,
+    laserTemp: 0,
+    overheated: false,
+    cooldown: 0,
+    lastHit: 99,
+  }
+  let target = null // ship locked with R
+  const trafficCtx = {
+    player,
+    playerActive: false,
+    judge: (f) => judge?.(f) ?? {},
+  }
+  player.isPlayer = true
 
   // ---------- system entry ----------
 
@@ -56,8 +82,17 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
     })
     traffic = createTraffic(
       space,
-      forkRng(galaxy.seed, `traffic:${system.id}:${state.day}`),
+      forkRng(
+        galaxy.seed,
+        `traffic:${system.id}:${state.day}:${Math.random()}`,
+      ),
+      { combat, events, judge: trafficCtx.judge },
     )
+    combat.clear()
+    target = null
+    vitals.shield = maxShield()
+    vitals.laserTemp = 0
+    vitals.overheated = false
     navList = [
       space.station,
       ...space.bodies.filter((b) => b.kind === 'planet'),
@@ -67,6 +102,7 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
     particles.clear()
     cleared = false
     Object.assign(player, createPlayer())
+    player.isPlayer = true
 
     if (mode === 'docked' && space.station) {
       setDocked(true)
@@ -100,6 +136,7 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
     if (!docked) return
     const pose = launchPose(space.station)
     Object.assign(player, createPlayer(), pose)
+    player.isPlayer = true
     docked = false
     cleared = true
     launchGrace = 2.5
@@ -125,7 +162,8 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
       const edge = Math.hypot(b.x - player.x, b.y - player.y) - b.lock
       if (edge < nearest) nearest = edge
     }
-    massLocked = nearest < 0
+    // hostile ships close by stop you running into cruise
+    massLocked = nearest < 0 || traffic.threats(player).length > 0
     cruiseCap = clamp(nearest * CRUISE.approach, CRUISE.min, CRUISE.max)
   }
 
@@ -173,6 +211,123 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
     }
   }
 
+  // ---------- combat ----------
+
+  const maxShield = () =>
+    state.equipment.shieldBooster ? PLAYER_SHIELD.boosted : PLAYER_SHIELD.base
+  const weapon = () =>
+    state.equipment.beamLaser ? PLAYER_WEAPONS.beam : PLAYER_WEAPONS.pulse
+
+  function updateWeapons(dt) {
+    vitals.cooldown -= dt
+    vitals.laserTemp = Math.max(0, vitals.laserTemp - LASER.cooling * dt)
+    if (vitals.overheated && vitals.laserTemp <= LASER.recover)
+      vitals.overheated = false
+    vitals.lastHit += dt
+    if (vitals.lastHit > PLAYER_SHIELD.delay)
+      vitals.shield = Math.min(
+        maxShield(),
+        vitals.shield + PLAYER_SHIELD.regen * dt,
+      )
+
+    const firing = input.isDown(' ') && player.cruise === 'off' && !autoDocking
+    if (!firing || vitals.overheated || vitals.cooldown > 0) return
+    const wpn = weapon()
+    vitals.cooldown = wpn.cooldown
+    vitals.laserTemp += wpn.heat
+    if (vitals.laserTemp >= LASER.overheat) {
+      vitals.overheated = true
+      events.emit('overheat')
+    }
+    combat.fire(
+      'player',
+      {
+        x: player.x + Math.cos(player.angle) * 16,
+        y: player.y + Math.sin(player.angle) * 16,
+        angle: player.angle,
+        vx: player.vx,
+        vy: player.vy,
+      },
+      wpn,
+      'player',
+    )
+  }
+
+  function onPlayerHit(dmg, shooter) {
+    vitals.lastHit = 0
+    const soaked = Math.min(vitals.shield, dmg)
+    vitals.shield -= soaked
+    if (soaked > 0) combat.flash('player')
+    const rest = dmg - soaked
+    if (rest > 0) {
+      const armour = state.equipment.militaryArmour ? 0.65 : 1
+      state.hull = Math.max(0, state.hull - rest * 0.6 * armour)
+      particles.burst(player.x, player.y, {
+        count: 6,
+        speed: 90,
+        life: 0.5,
+        colours: ['#ffb000', '#ffffff'],
+        size: 2,
+      })
+      if (state.hull <= 0)
+        destroy(`SHOT DOWN BY ${shooter.name?.toUpperCase() ?? 'UNKNOWN'}`)
+    }
+  }
+
+  function onShipHit(ship, dmg, byPlayer) {
+    if (byPlayer && !(ship.mode === 'attack' && ship.target?.isPlayer)) {
+      events.emit('assault', ship)
+      traffic.turnHostile(ship, 'attacked')
+    }
+    if (!combat.damage(ship, dmg)) return
+    ship.dead = true
+    combat.explode(ship.x, ship.y, ship.vx, ship.vy, ship.role === 'patrol')
+    const pool = LOOT[ship.role]
+    const items = []
+    const n = 1 + Math.floor(Math.random() * 3)
+    for (let i = 0; i < n; i++) {
+      const total = pool.reduce((a, [, w]) => a + w, 0)
+      let r = Math.random() * total
+      const id = pool.find(([, w]) => (r -= w) <= 0)?.[0] ?? pool[0][0]
+      items.push({ id, qty: 1 + Math.floor(Math.random() * 3) })
+    }
+    combat.dropCargo(ship.x, ship.y, items, ship.vx, ship.vy)
+    if (target === ship) target = null
+    events.emit('kill', { ship, byPlayer })
+  }
+
+  function updateCombat(dt) {
+    trafficCtx.playerActive = !docked && player.alive
+    player.cruising = player.cruise === 'on'
+    player.speed = speedOf(player)
+    traffic.update(dt, trafficCtx)
+    combat.update(dt, {
+      player,
+      ships: traffic.ships,
+      playerAlive: trafficCtx.playerActive,
+      onPlayerHit,
+      onShipHit,
+    })
+    if (trafficCtx.playerActive) {
+      updateWeapons(dt)
+      for (const c of combat.scoopable(player)) {
+        if (speedOf(player) > 220) continue
+        if (scoop?.(c)) {
+          combat.removeCanister(c)
+          particles.burst(c.x, c.y, {
+            count: 8,
+            speed: 40,
+            life: 0.5,
+            colours: ['#ffb000'],
+            size: 2,
+          })
+        }
+      }
+    }
+    if (target?.dead || (target && !traffic.ships.includes(target)))
+      target = null
+  }
+
   function destroy(reason) {
     if (!player.alive) return
     player.alive = false
@@ -200,7 +355,7 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
   function update(dt) {
     time += dt
     if (space.station) space.station.angle += space.station.spin * dt
-    traffic.update(dt)
+    updateCombat(dt)
     particles.update(dt)
 
     launchGrace = Math.max(0, launchGrace - dt)
@@ -263,6 +418,34 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
       autoDocking,
       assist: player.assist,
       massLocked,
+      shield: vitals.shield,
+      maxShield: maxShield(),
+      laserTemp: vitals.laserTemp,
+      overheated: vitals.overheated,
+      target: target
+        ? {
+            name: target.name,
+            faction: target.faction,
+            hostile: target.mode === 'attack' && target.target?.isPlayer,
+            shield: target.shield / target.maxShield,
+            hull: target.hull / target.maxHull,
+            distance: Math.hypot(target.x - player.x, target.y - player.y),
+          }
+        : null,
+      threats: traffic.threats(player, 6000).length,
+      scan: trafficCtx.scanProgress
+        ? {
+            faction: trafficCtx.scanProgress.ship.faction,
+            progress: trafficCtx.scanProgress.progress,
+          }
+        : null,
+      demand: trafficCtx.demand
+        ? {
+            faction: trafficCtx.demand.ship.faction,
+            pirate: trafficCtx.demand.ship.role === 'pirate',
+            left: trafficCtx.demand.left,
+          }
+        : null,
       nav,
       navDistance: nav
         ? Math.max(
@@ -354,7 +537,7 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
     for (const s of traffic.ships) {
       if (!visible(s.x, s.y, 200)) continue
       const scale = Math.max(1, MIN_SHIP_PX / (SHIP.length * cam.zoom))
-      drawShip(ctx, HULLS[s.faction], s.x, s.y, s.angle, scale, {
+      drawShip(ctx, HULLS[s.shape], s.x, s.y, s.angle, scale, {
         thrust: s.thrust,
         time,
         pixel,
@@ -371,6 +554,7 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
       })
     }
 
+    combat.draw(ctx, pixel, time, player)
     particles.draw(ctx, pixel)
     ctx.restore()
 
@@ -391,6 +575,7 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
     }
 
     if (!docked) {
+      drawCombatMarkers()
       drawNavMarker(ctx, w, h, cam, player, navList[navIndex])
       drawScanner(ctx, w, h, {
         player,
@@ -399,6 +584,64 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
         nav: navList[navIndex],
         cruising: player.cruise === 'on',
       })
+    }
+  }
+
+  // red brackets on anything shooting at you; the locked target gets a reticle
+  function drawCombatMarkers() {
+    const toScreen = (o) => [
+      (o.x - cam.x) * cam.zoom + w / 2,
+      (o.y - cam.y) * cam.zoom + h / 2,
+    ]
+    ctx.lineWidth = 1.3
+    for (const s of traffic.threats(player, 8000)) {
+      const [x, y] = toScreen(s)
+      ctx.strokeStyle = PHOSPHOR.red
+      ctx.strokeRect(x - 13, y - 13, 26, 26)
+    }
+    if (target) {
+      const [x, y] = toScreen(target)
+      const hostile = target.mode === 'attack' && target.target?.isPlayer
+      ctx.strokeStyle = hostile ? PHOSPHOR.red : PHOSPHOR.bright
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(time * 1.2)
+      for (let i = 0; i < 4; i++) {
+        ctx.rotate(TAU / 4)
+        ctx.beginPath()
+        ctx.arc(0, 0, 20, -0.4, 0.4)
+        ctx.stroke()
+      }
+      ctx.restore()
+      // shield and hull bars
+      const bw = 40
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'
+      ctx.fillRect(x - bw / 2, y + 26, bw, 7)
+      ctx.fillStyle = '#9fc4ff'
+      ctx.fillRect(
+        x - bw / 2,
+        y + 26,
+        (bw * Math.max(0, target.shield)) / target.maxShield,
+        3,
+      )
+      ctx.fillStyle = hostile ? PHOSPHOR.red : PHOSPHOR.green
+      ctx.fillRect(
+        x - bw / 2,
+        y + 30,
+        (bw * Math.max(0, target.hull)) / target.maxHull,
+        3,
+      )
+      ctx.font = '14px VT323, monospace'
+      ctx.textAlign = 'center'
+      ctx.fillText(target.name.toUpperCase(), x, y - 26)
+    }
+    for (const c of combat.canisters) {
+      const [x, y] = toScreen(c)
+      if (Math.hypot(c.x - player.x, c.y - player.y) > 1500) continue
+      ctx.font = '13px VT323, monospace'
+      ctx.textAlign = 'center'
+      ctx.fillStyle = PHOSPHOR.amber
+      ctx.fillText(combat.canisterLabel(c).toUpperCase(), x, y - 14)
     }
   }
 
@@ -448,7 +691,7 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
       input.clear()
     },
     isDocked: () => docked,
-    debug: () => ({ player, cam, traffic }),
+    debug: () => ({ player, cam, traffic, combat, vitals }),
     isAlive: () => player.alive,
     space: () => space,
     toggleCruise() {
@@ -482,6 +725,25 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
       cleared = true
       return 'on'
     },
+    // R: lock the nearest ship
+    cycleTarget() {
+      if (docked || !player.alive) return null
+      target = traffic.nearest(player)
+      return target
+    },
+    // throw cargo out of the airlock: items [{ id, qty }]
+    jettison(items) {
+      combat.dropCargo(
+        player.x - Math.cos(player.angle) * 40,
+        player.y - Math.sin(player.angle) * 40,
+        items,
+        player.vx - Math.cos(player.angle) * 120,
+        player.vy - Math.sin(player.angle) * 120,
+        8,
+      )
+      traffic.satisfied()
+    },
+    demandActive: () => Boolean(trafficCtx.demand),
     toggleAssist() {
       player.assist = !player.assist
       return player.assist
@@ -495,6 +757,8 @@ export function createFlightScene({ canvas, galaxy, state, input, events }) {
       if (docked) return 'DOCKED · LAUNCH FIRST'
       if (!player.alive) return 'NO SHIP'
       updateMassLock()
+      if (traffic.threats(player).length)
+        return 'HOSTILES IN RANGE · MASS LOCKED'
       if (massLocked) return 'MASS LOCKED · MOVE AWAY FROM NEARBY BODIES'
       return null
     },

@@ -67,6 +67,19 @@ The player's manual is `docs/manual.md` (The March Pilot's Handbook). Lore lives
 - Network map layer (contacts, free worlds) and job markers on every layer
 - Old saves: worlds you fed before phase 5 remember it
 
+## Phase 6: combat and patrols
+
+- Lasers (Space) with heat build-up and overheating; regenerating shields over the hull
+- Swept bolt collisions; NPCs dogfight in passes and lead their shots
+- Imperial patrols hail and scan you in flight: hold position, jettison contraband (G), or fight
+- Wanted players are attacked on sight; fleeing a scan is guilt
+- Raiders in lawless space demand cargo; bounties when they die
+- Destroyed ships drop cargo canisters to scoop; jettisoned cargo can be recovered later
+- Hostile ships mass lock you; war zones see Ashkuri and Nekheti warships fight each other
+- Target lock (R) with shield and hull bars; alerts for scans, demands and attacks; hostiles blink on the scanner
+- New outfitting: beam laser, shield booster, military armour
+- Kills have consequences: heat, renown, cruelty, and the news
+
 ## Keys
 
 ### Flight
@@ -76,6 +89,9 @@ The player's manual is `docs/manual.md` (The March Pilot's Handbook). Lore lives
 | W / S    | Thrust / reverse                                |
 | A / D    | Turn                                            |
 | Q / E    | Strafe                                          |
+| Space    | Fire lasers                                     |
+| R        | Lock nearest ship                               |
+| G        | Jettison cargo                                  |
 | X        | Cruise drive on/off (hold S in cruise to crawl) |
 | F        | Flight assist on/off                            |
 | T        | Cycle nav target                                |
@@ -131,11 +147,11 @@ Music: `public/music/Track01.mp3` … `Track06.mp3` play in a continuous loop fr
 src/
   audio/   music player
   core/    rng, maths, seed, input, events
-  data/    stellar classes, cultures, factions, governments/economies, commodities, outfitting
+  data/    stellar classes, cultures, factions, governments/economies, commodities, outfitting, ships
   gen/     galaxy, territory, systems, planets, names, universe
   game/    player state, markets, customs, missions, contacts, renown, save
   sim/     the living galaxy: simulation, conditions, news, trade influence
-  flight/  ship physics, cruise, stations, docking computer, traffic, scanner, particles
+  flight/  ship physics, cruise, stations, docking computer, traffic and combat AI, weapons, scanner, particles
   render/  colour, planets, bodies, ships, starfield, hyperspace
   scenes/  title, flight, galaxy map, system chart
   ui/      panels, flight HUD, docked panel, comms, tooltip, typewriter

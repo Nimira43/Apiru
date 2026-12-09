@@ -55,16 +55,19 @@ Press **L** and the station throws you out of its slot. Its spin won't catch you
 
 ### Controls
 
-| Key             | Action                       |
-| --------------- | ---------------------------- |
-| **W / S**       | Thrust forward / reverse     |
-| **A / D**       | Turn                         |
-| **Q / E**       | Strafe left / right          |
-| **F**           | Flight assist on / off       |
-| **X**           | Cruise drive on / off        |
-| **T**           | Cycle nav target             |
-| **K**           | Docking computer (if fitted) |
-| **Mouse wheel** | Zoom                         |
+| Key             | Action                               |
+| --------------- | ------------------------------------ |
+| **W / S**       | Thrust forward / reverse             |
+| **A / D**       | Turn                                 |
+| **Q / E**       | Strafe left / right                  |
+| **Space**       | Fire lasers (hold)                   |
+| **R**           | Lock the nearest ship as your target |
+| **G**           | Jettison cargo (see section 12)      |
+| **F**           | Flight assist on / off               |
+| **X**           | Cruise drive on / off                |
+| **T**           | Cycle nav target                     |
+| **K**           | Docking computer (if fitted)         |
+| **Mouse wheel** | Zoom                                 |
 
 ### Flight assist
 
@@ -297,6 +300,9 @@ Press **O** while docked. Better shipyards need higher tech.
 | Cargo Racks        | Hold 20 → 35 tonnes                               | 400   | 4          |
 | Extended Fuel Tank | Range 7 → 10 light-years                          | 650   | 6          |
 | Docking Computer   | Docks for you: press **K** within clearance range | 1,200 | 9          |
+| Beam Laser         | Hits harder, fires faster, runs cooler            | 900   | 8          |
+| Shield Booster     | Shields 100 → 160                                 | 700   | 7          |
+| Military Armour    | A third less hull damage                          | 800   | 6          |
 
 ---
 
@@ -449,7 +455,61 @@ Every relief run, every crate of guns for a rising, is remembered by the world t
 
 ---
 
-## 12. Know your skies
+## 12. Fighting and running
+
+Not everyone out here wants to trade.
+
+### Your weapons
+
+Hold **Space** to fire. Your laser shoots where your nose points, so turn into the fight. Every shot heats the laser. Watch the **LASER** readout: let it hit 100 and it **overheats**, and won't fire again until it has cooled right down. Fire in bursts. You can't fire while cruising or while the docking computer has the controls.
+
+Press **R** to lock the nearest ship. Your target gets a turning reticle with its name, plus a blue shield bar and a hull bar beneath it, and the flight panel shows its range and hull.
+
+### Shields and hull
+
+Your **shield** takes hits first and recharges a few seconds after the last one. When it's gone, hits come off your **hull**. Anything shooting at you is boxed in red on screen and blinks red on the scanner, and **UNDER ATTACK** flashes across the top of the screen.
+
+Hostile ships within about 2,500 **mass lock** you, the same as planets do. You can't cruise or jump away from a fight you're standing in. Outrun them, outfight them, or get yourself docked.
+
+### Patrols
+
+In imperial space, patrols stop and scan passing ships. You'll be hailed:
+
+1. **Hold position.** A patrol closes in, and **SCAN IN PROGRESS** appears. Stay within range until it finishes. Running or engaging cruise mid-scan is taken as guilt: the patrol opens fire and your heat rises.
+2. **Clean:** they let you go.
+3. **Contraband found** (your own or job cargo): they demand you **jettison** it. You have **15 seconds** to press **G**. Refuse, and they open fire.
+4. **Wanted:** if your heat with that throne is at 60 or more, its patrols attack on sight, anywhere, the March included.
+
+### Raiders
+
+In lawless space (Anarchies, the fringe and the wilds), raiders come for your cargo. They demand you dump it. Press **G** and you'll throw out the biggest half of your hold. They'll go after the canisters and leave you alone. Or fight. Raiders carry a bounty, paid when they die.
+
+### Jettison and scooping
+
+**G** throws cargo out of the airlock:
+
+- **For a patrol,** it dumps whatever is illegal in this space, including job cargo, and those jobs fail.
+- **For raiders,** it dumps the biggest half of your hold.
+
+Destroyed ships spill **cargo canisters**, and so does anything you jettison. Fly slowly over a canister to scoop it into your hold, if there's room. Jettisoned canisters can't be scooped for a few seconds, so you don't grab them straight back. Come back for them once the patrol has gone.
+
+### Consequences
+
+| You destroy              | What happens                                                  |
+| ------------------------ | ------------------------------------------------------------- |
+| A raider                 | Bounty paid, renown +1                                        |
+| An imperial patrol       | That throne's heat +30, renown +2, and it makes the news      |
+| A trader or militia ship | No reward. Cruelty +1, renown −1, and heat if it was imperial |
+
+Firing on an imperial ship that wasn't already fighting you adds heat straight away, and its friends nearby join in.
+
+### War zones
+
+Where the thrones are at war, their warships fight each other. Ashkuri interceptors and Holy Order cutters will be trading fire around the station. Stay out of the crossfire, or pick off the survivors.
+
+---
+
+## 13. Know your skies
 
 - **The Hegemony of Ashkur** (rust): masked, oath-bound and relentless. Their ships are dark armoured wedges with two red lights at the bow, like eyes. When you see the eyes, check your hold.
 - **The Throne of Nekhet** (lapis): white and gold, courteous and faithful. Their ships are long white cutters trimmed in gold. Behind the courtesy are the Weighers.
@@ -471,6 +531,7 @@ For the full history, see `factions.md` and `governments.md`.
 | Market   | ↑↓ · B · S · X · Shift        | Select · buy · sell · sell all · ×10                        |
 | Flight   | W/S · A/D · Q/E               | Thrust · turn · strafe                                      |
 | Flight   | X · F · T · K                 | Cruise · flight assist · nav target · docking computer      |
+| Flight   | Space · R · G                 | Fire · lock target · jettison                               |
 | Flight   | M · J · C · wheel             | Map · hyperspace · chart · zoom                             |
 | Map      | Click · J · C · L · H · G · / | Target · jump · chart · layer · home · galaxy · find        |
 | Chart    | Space · Esc                   | Pause · close                                               |

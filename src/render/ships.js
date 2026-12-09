@@ -90,6 +90,38 @@ export const HULLS = {
       [-14, 11, '#fff1c0'],
     ],
   },
+  // Raiders: jagged, mismatched plating, scavenged guns
+  pirate: {
+    points: [
+      [16, 0],
+      [6, -5],
+      [9, -11],
+      [-4, -7],
+      [-13, -12],
+      [-10, -3],
+      [-15, 0],
+      [-10, 4],
+      [-14, 10],
+      [-3, 7],
+      [7, 9],
+      [5, 4],
+    ],
+    details: [
+      [
+        [9, -11],
+        [12, -11],
+      ],
+      [
+        [7, 9],
+        [11, 9],
+      ],
+    ],
+    fill: '#24170f',
+    stroke: '#c8722e',
+    engines: [[-15, 0]],
+    flame: '#ffb000',
+    lights: [[6, 0, '#ff6a2a']],
+  },
   // Free traders: boxy, patched, asymmetrical
   independent: {
     points: [

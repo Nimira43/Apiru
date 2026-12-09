@@ -31,6 +31,7 @@ export function formatPopulation(billions) {
 export const formatCredits = (cr) =>
   `${cr.toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} CR`
 
+// [██████░░░░] style bar, segments filled by fraction
 export function bar(fraction, segments = 10) {
   const n = Math.round(Math.max(0, Math.min(1, fraction)) * segments)
   return `${'█'.repeat(n)}${'░'.repeat(segments - n)}`
