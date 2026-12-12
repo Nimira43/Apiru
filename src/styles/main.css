@@ -939,3 +939,36 @@ table.market .acts button {
   color: #9fc4ff;
   text-shadow: 0 0 6px rgba(159, 196, 255, 0.5);
 }
+
+/* ---------- the rising (phase 7) ---------- */
+
+.apiru {
+  color: #2fd8a0;
+}
+
+.docked button.apiru {
+  border-color: #2fd8a0;
+  color: #2fd8a0;
+}
+
+.docked .cell,
+.docked .wingman,
+.docked .cell-target {
+  border-left: 2px solid rgba(47, 216, 160, 0.5);
+  padding: 4px 0 4px 10px;
+  margin: 6px 0;
+}
+
+.docked .cell-bars {
+  color: var(--dim, #4a9a62);
+  margin: 2px 0 4px;
+}
+
+.docked .wingman button,
+.docked .cell-target button {
+  margin-left: 8px;
+}
+
+.docked .cell-target span {
+  margin-left: 8px;
+}

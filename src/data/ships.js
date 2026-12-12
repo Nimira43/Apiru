@@ -45,6 +45,11 @@ export const FACTION_TWEAKS = {
 export const SHIP_NAMES = {
   ashkur: { trader: 'Ashkuri Freighter', patrol: 'Hegemony Interceptor' },
   nekhet: { trader: 'Temple Barge', patrol: 'Holy Order Cutter' },
+  apiru: {
+    trader: 'ʿApiru Runner',
+    patrol: 'ʿApiru Guard',
+    wing: 'ʿApiru Wingman',
+  },
   independent: {
     trader: 'Free Trader',
     patrol: 'March Militia',
@@ -55,7 +60,7 @@ export const SHIP_NAMES = {
 export const PLAYER_WEAPONS = {
   pulse: {
     name: 'Pulse Laser',
-    damage: 8,
+    damage: 9.6, // +20% after play-testing
     cooldown: 0.13,
     heat: 7,
     speed: 1000,

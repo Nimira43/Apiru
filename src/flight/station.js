@@ -8,6 +8,7 @@ export function stationName(system) {
   if (system.capital === 'nekhet') return 'Great Sanctum of Nekhet'
   if (system.owner === 'ashkur') return `${system.name} Bastion`
   if (system.owner === 'nekhet') return `Sanctum of ${system.name}`
+  if (system.owner === 'apiru') return `${system.name} Haven`
   return `${system.name} Freeport`
 }
 
@@ -22,6 +23,11 @@ const WELCOME = {
     'Welcome, child of Maat. Absolution writs are available at the Temple counter.',
     'The Weighers thank you for your patience. Remain where you can be seen.',
   ],
+  apiru: [
+    'Welcome home. Nobody here answers to a throne.',
+    'Haven control: docking clear. Good to see you alive.',
+    'Free world, free dock. The council sends its thanks.',
+  ],
   independent: [
     'Welcome to {station}. No questions asked. None answered.',
     'Dock where you like. Pay what you owe. Leave the thrones outside.',
@@ -32,6 +38,7 @@ const WELCOME = {
 const LAUNCH = {
   ashkur: 'LAUNCH AUTHORISED · MAINTAIN ASSIGNED VECTOR',
   nekhet: 'GO IN THE LIGHT OF THE THRONE',
+  apiru: 'FLY FREE · NO MASTERS',
   independent: 'CLEAR SKIES · WATCH FOR PATROLS',
 }
 

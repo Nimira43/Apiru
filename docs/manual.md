@@ -509,11 +509,76 @@ Where the thrones are at war, their warships fight each other. Ashkuri intercept
 
 ---
 
-## 13. Know your skies
+## 13. The rising
+
+Jobs and favours make friends. Now it's time to turn friends into a power that can stand up to the thrones.
+
+### The alliance
+
+A free world that trusts you (one you have fed, armed and stood by) can be asked to join the **ʿApiru Alliance**. You need to be known (an **Agitator** at least), and the world must owe you enough. Dock, press **I** for **The Rising**, and press **J**.
+
+Alliance worlds fly the ʿApiru green on the map. Their stations are **Havens**: no customs, no inspections, no informers, black market always open. Every free world brings followers to the cause, every day.
+
+For now the thrones leave alliance worlds alone. Don't expect that to last.
+
+### Followers
+
+Followers are the people who'd risk their necks for you. They drift in from alliance worlds, friendly worlds and safe houses. You spend them on cells and risings. The total shows on The Rising screen and on the map's status panel.
+
+### Safe houses and the vault
+
+On any alliance world you can open a **safe house** (**S**, 500 CR). Each one brings in followers and gives you a door to the **vault** (**V** when docked): one shared stash, 100 tonnes, that customs never see. Stash weapons between runs, park cargo you can't sell yet, keep a war chest of alloys for the base.
+
+If a world with a safe house ever falls, the safe house goes with it.
+
+### Cells
+
+From a Haven you can plant a **cell** on an imperial world within 20 light years (**F** for the most restless world, or click any target). A cell costs 10 followers and 100 CR. Day by day it stirs up unrest, wears down the garrison, and turns the people your way. Throne worlds are too well guarded for cells.
+
+Cells get caught. The hotter the empire is for you, the more often. A caught cell is lost and adds to your heat. A cell on a world that slips out of imperial hands on its own comes home.
+
+### Risings
+
+When a cell's world reaches **50% unrest**, you can **call the rising** (**1–5** on The Rising screen, at a Haven). It takes 20 followers and **10 tonnes of weapons in your hold**. The world goes into open revolt, the garrison takes a beating, and the rebels have ʿApiru guns and organisers behind them.
+
+If the garrison breaks, the world doesn't drift off into the March. It **joins the alliance**. If unrest collapses first, the rising is crushed, and the news will say so. Calling a rising draws heat from the throne you rose against.
+
+### Wingmen
+
+At a Haven, hire up to two **wingmen** (**H**, 600 CR each, plus 15 CR a day). They fly your colours, keep formation off your stern, drop out of cruise beside you, and patch up in the hangar whenever you dock.
+
+**Y** changes their orders, in flight or docked:
+
+- **Escort:** stay on your wing and go for anyone shooting at you (or at them).
+- **Engage:** go after whatever you have locked with **R**.
+- **Hold:** stay put.
+
+They get better with every kill. If you can't pay them, one walks. If they die, they're gone.
+
+### The hidden base
+
+From a Haven, **survey** an empty system within 15 light years for a hidden base (**P**, 300 CR). A **construction beacon** appears out past the last world in that system: it's on your nav list (**T**). Build it in three stages by bringing materials to the beacon and holding still beside it:
+
+1. **Frame:** 20 t alloys
+2. **Fittings:** 15 t machinery
+3. **Systems:** 10 t electronics
+
+Then **The Hollow** comes online: a dockable ʿApiru station where nobody would think to look. It has the vault, it hires wingmen, and you can plant cells and call risings from it. There's no market and no jobs board. It's a hideout, not a port.
+
+Keep your heat down. A base that the empires are hunting for can be **found and raided**. If that happens the vault is lost, the systems are wrecked, and you'll need another 10 t of electronics to bring it back.
+
+### The road ahead
+
+Free worlds, cells, a hidden base. The thrones will notice. When they do, they'll come in force, and the alliance will have to fight for every world it holds. The war ends one way or the other: with the ʿApiru broken, or **both thrones toppled**.
+
+---
+
+## 14. Know your skies
 
 - **The Hegemony of Ashkur** (rust): masked, oath-bound and relentless. Their ships are dark armoured wedges with two red lights at the bow, like eyes. When you see the eyes, check your hold.
 - **The Throne of Nekhet** (lapis): white and gold, courteous and faithful. Their ships are long white cutters trimmed in gold. Behind the courtesy are the Weighers.
 - **Independents** (grey-green): traders, drifters and worse, in boxy, patched hulls. Most mean you no harm.
+- **The ʿApiru** (teal green): your people. Lean arrowheads like yours, with a green light on the spine. The ones with names under them are your wing.
 - **The March:** the contested band between the two empires, where both send patrols and neither rules. It's home.
 
 For the full history, see `factions.md` and `governments.md`.
@@ -528,10 +593,14 @@ For the full history, see `factions.md` and `governments.md`.
 | Docked   | N · W                         | News (1–3 choose source) · wait a day (Shift: five)         |
 | Docked   | B · 1–7                       | Jobs board · accept a job                                   |
 | Docked   | M · C                         | Galaxy map · system chart                                   |
+| Docked   | I · V                         | The Rising · vault                                          |
+| Rising   | J · S · F · 1–5               | Join the alliance · safe house · plant cell · call a rising |
+| Rising   | H · Y · P                     | Hire wingman · wing orders · survey a base                  |
+| Vault    | ↑↓ · S · T · Shift            | Select · store · take · ×10                                 |
 | Market   | ↑↓ · B · S · X · Shift        | Select · buy · sell · sell all · ×10                        |
 | Flight   | W/S · A/D · Q/E               | Thrust · turn · strafe                                      |
 | Flight   | X · F · T · K                 | Cruise · flight assist · nav target · docking computer      |
-| Flight   | Space · R · G                 | Fire · lock target · jettison                               |
+| Flight   | Space · R · G · Y             | Fire · lock target · jettison · wing orders                 |
 | Flight   | M · J · C · wheel             | Map · hyperspace · chart · zoom                             |
 | Map      | Click · J · C · L · H · G · / | Target · jump · chart · layer · home · galaxy · find        |
 | Chart    | Space · Esc                   | Pause · close                                               |

@@ -63,6 +63,13 @@ const STATION_STYLES = {
     light: '#fff1c0',
     slotLight: '#9fc4ff',
   },
+  apiru: {
+    hull: '#0f1f19',
+    line: '#2fd8a0',
+    inner: '#163329',
+    light: '#33ff66',
+    slotLight: '#a6ffbf',
+  },
   independent: {
     hull: '#18201b',
     line: '#6f8f78',

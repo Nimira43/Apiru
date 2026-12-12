@@ -14,7 +14,7 @@ function planetRadius(p) {
 // Turn a generated system (planets, orbits in AU) into a flyable top-down layout.
 // Orbits are log-compressed so the whole system is a few seconds apart in cruise.
 // Positions depend on the game day, so worlds drift between visits.
-export function buildSystemSpace(detail, { seed, day }) {
+export function buildSystemSpace(detail, { seed, day, base = null }) {
   const { system, planets } = detail
   const rng = forkRng(seed, `space:${system.id}`)
   const starR = 2400 + system.cls.systemRadius * 160
@@ -87,10 +87,46 @@ export function buildSystemSpace(detail, { seed, day }) {
     }
   }
 
+  // the hidden ʿApiru base: tucked out past the last world, where nobody looks
+  let beacon = null
+  if (base && !system.inhabited) {
+    const brng = forkRng(seed, `base:${system.id}`)
+    const outer = bodies.filter((b) => b.kind === 'planet').at(-1)
+    const ref = outer ?? star
+    const a = brng.float(0, TAU)
+    const d = ref === star ? star.lock + 9000 : ref.r * 2 + 9000
+    const x = ref.x + Math.cos(a) * d
+    const y = ref.y + Math.sin(a) * d
+    if (base.built) {
+      station = {
+        kind: 'station',
+        name: 'The Hollow',
+        x,
+        y,
+        r: STATION.radius,
+        lock: STATION.massLock,
+        angle: brng.float(0, TAU),
+        spin: STATION.spin * 0.8,
+        home: ref,
+        faction: 'apiru',
+        hidden: true,
+      }
+    } else {
+      beacon = {
+        kind: 'beacon',
+        name: 'Construction Beacon',
+        x,
+        y,
+        r: 40,
+        stage: base.stage,
+      }
+    }
+  }
+
   const all = [star, ...bodies, ...(station ? [station] : [])]
   const arrival = findArrival(rng, star, station, all)
 
-  return { system, star, bodies, station, all, arrival }
+  return { system, star, bodies, station, beacon, all, arrival }
 }
 
 // Hyperspace exit point: near the station if there is one, otherwise near the star,

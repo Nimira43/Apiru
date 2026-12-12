@@ -5,6 +5,7 @@ import { clamp } from '../core/math.js'
 import { COMMODITY, isIllegal } from '../data/commodities.js'
 import { missionContraband, failMissions } from './missions.js'
 import { addHeat } from './renown.js'
+import { isEmpire } from '../data/factions.js'
 
 const INSPECTION_CHANCE = {
   'Throne World': 0.95,
@@ -23,7 +24,7 @@ export function contrabandFor(state, faction) {
 }
 
 export function inspectionChance(state, s, dockmaster = false) {
-  if (s.owner === 'independent') return 0
+  if (!isEmpire(s.owner)) return 0
   const base = INSPECTION_CHANCE[s.government] ?? 0.5
   // every past offence, and every bit of heat, makes them look harder
   const p =

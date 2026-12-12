@@ -1,3 +1,4 @@
+import { isEmpire } from '../data/factions.js'
 // How the player's cargo moves a world. Called after a sale.
 // Returns a line for the comms log, or null if nothing notable happened.
 import { clamp } from '../core/math.js'
@@ -27,11 +28,7 @@ export function applySale(s, commodityId, qty, sim) {
   }
 
   // guns on a restless imperial world end up in the wrong hands
-  if (
-    commodityId === 'weapons' &&
-    s.owner !== 'independent' &&
-    s.stability < 60
-  ) {
+  if (commodityId === 'weapons' && isEmpire(s.owner) && s.stability < 60) {
     const gain = Math.min(qty * 0.6, 15)
     s.unrest = clamp(s.unrest + gain, 0, 100)
     owe(gain * 0.3)
@@ -48,7 +45,7 @@ export function applySale(s, commodityId, qty, sim) {
   }
 
   // forged papers let the hunted vanish from imperial rolls
-  if (commodityId === 'papers' && s.owner !== 'independent') {
+  if (commodityId === 'papers' && isEmpire(s.owner)) {
     const gain = Math.min(qty * 0.8, 15)
     s.unrest = clamp(s.unrest + gain, 0, 100)
     return gain >= 1

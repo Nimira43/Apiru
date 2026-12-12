@@ -6,7 +6,7 @@
 // are written back over the freshly generated galaxy.
 import { clamp, createHeap } from '../core/math.js'
 import { forkRng } from '../core/rng.js'
-import { EMPIRES } from '../data/factions.js'
+import { EMPIRES, isEmpire } from '../data/factions.js'
 import { INDEPENDENT_GOVERNMENTS } from '../data/worlds.js'
 import { targetStability } from '../gen/systems.js'
 import {
@@ -45,7 +45,7 @@ export const TUNING = {
 const OWN_CULTURE = { ashkur: 'ashkuri', nekhet: 'nekheti' }
 const NEXT = { peace: 'tension', tension: 'war', war: 'truce', truce: 'peace' }
 const other = (e) => (e === 'ashkur' ? 'nekhet' : 'ashkur')
-const isImperial = (s) => s.owner !== 'independent'
+const isImperial = (s) => isEmpire(s.owner)
 
 function garrisonTarget(s, stance) {
   if (s.capital && s.owner === s.capital) return 100
@@ -109,7 +109,7 @@ export function restoreSim(galaxy, saved) {
 // ---------- the tick ----------
 
 // Run every day from (state.simDay + 1) to `day`. Returns the news produced.
-export function advanceTo(galaxy, state, day) {
+export function advanceTo(galaxy, state, day, onDay) {
   const fresh = []
   let territoryChanged = false
   while (state.simDay < day) {
@@ -117,6 +117,7 @@ export function advanceTo(galaxy, state, day) {
     const result = tick(galaxy, state.sim, state.simDay, galaxy.seed)
     fresh.push(...result.news)
     territoryChanged ||= result.territoryChanged
+    onDay?.(state.simDay)
   }
   return { news: fresh, territoryChanged }
 }
@@ -224,9 +225,20 @@ function tick(galaxy, sim, day, seed) {
     }
     // rebels fight the garrison; the garrison fights back
     s.garrison -= rng.float(0, 1) * s.unrest * 0.08
+    if (sim.backed?.[s.id]) s.garrison -= 1 // ʿApiru guns and organisers
     s.unrest -= s.garrison * 0.02 * rng.float(0.5, 1.2)
     if (s.garrison <= 0) {
       const former = s.owner
+      // a rising the ʿApiru planned and backed joins the alliance outright
+      if (sim.backed?.[s.id]) {
+        delete sim.backed[s.id]
+        changeOwner(s, 'apiru', 'Free Council', 'free')
+        s.garrison = 0
+        s.unrest = 10
+        s.stability = 55
+        report('liberated', { id: s.id, name: s.name, owner: former }, 3)
+        return
+      }
       changeOwner(
         s,
         'independent',
@@ -246,6 +258,10 @@ function tick(galaxy, sim, day, seed) {
       }
     } else if (s.unrest < 35) {
       removeCondition(s, 'rebellion')
+      if (sim.backed?.[s.id]) {
+        delete sim.backed[s.id]
+        report('uprisingCrushed', { id: s.id, name: s.name, owner: s.owner }, 3)
+      }
       s.stability = Math.max(5, s.stability - 10) // reprisals
       report('crushed', { id: s.id, name: s.name, owner: s.owner }, 2)
     }

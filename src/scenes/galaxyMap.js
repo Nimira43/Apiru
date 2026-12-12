@@ -43,7 +43,7 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
     const lg = layer.getContext('2d')
     const toPx = (v) => (v + GALAXY_RADIUS + pad) * S
 
-    for (const empire of EMPIRES) {
+    for (const empire of [...EMPIRES, 'apiru']) {
       const owned = systems.filter((s) => s.owner === empire)
       const fill = (radius) => {
         lg.beginPath()
@@ -250,8 +250,43 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
     }
   }
 
+  // cells and the hidden base: always marked, like jobs
+  function drawRisingMarkers(t) {
+    const r = state.resistance
+    if (!r) return
+    ctx.strokeStyle = '#2fd8a0'
+    ctx.lineWidth = 1.6
+    for (const c of r.cells) {
+      const s = systems[c.systemId]
+      const x = sx(s.x)
+      const y = sy(s.y)
+      ctx.globalAlpha = 0.65 + Math.sin(t * 3 + s.id) * 0.35
+      ctx.beginPath()
+      ctx.moveTo(x - 6, y - 6)
+      ctx.lineTo(x + 6, y + 6)
+      ctx.moveTo(x + 6, y - 6)
+      ctx.lineTo(x - 6, y + 6)
+      ctx.stroke()
+    }
+    ctx.globalAlpha = 1
+    if (r.base) {
+      const s = systems[r.base.systemId]
+      const x = sx(s.x)
+      const y = sy(s.y)
+      const k = r.base.built ? 10 : 8 + Math.sin(t * 4)
+      ctx.beginPath()
+      ctx.moveTo(x, y - k)
+      ctx.lineTo(x + k, y)
+      ctx.lineTo(x, y + k)
+      ctx.lineTo(x - k, y)
+      ctx.closePath()
+      ctx.stroke()
+    }
+  }
+
   // job targets are always marked, whatever the layer
   function drawJobMarkers(t) {
+    drawRisingMarkers(t)
     const jobs = state.missions?.active ?? []
     for (const m of jobs) {
       const s = systems[m.targetId]

@@ -1,4 +1,4 @@
-import { FACTIONS, cultureFaction } from '../data/factions.js'
+import { FACTIONS, cultureFaction, isEmpire } from '../data/factions.js'
 import { CULTURES } from '../data/cultures.js'
 import { REGION_LABELS } from '../data/worlds.js'
 
@@ -52,7 +52,8 @@ export const regionLabel = (s) => REGION_LABELS[s.region] ?? s.region
 export function heritageLine(s) {
   const founders = cultureFaction(s.heritage)
   const label = CULTURES[s.heritage].label
-  if (s.owner === 'independent' || founders.id === s.owner) return label
+  if (s.owner === 'apiru') return `${label} · free`
+  if (!isEmpire(s.owner) || founders.id === s.owner) return label
   return founders.id === 'independent'
     ? `${label} · annexed`
     : `${label} · conquered`

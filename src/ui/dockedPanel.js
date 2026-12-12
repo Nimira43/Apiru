@@ -11,6 +11,26 @@ import { contactsAt, greeting, roleLabel } from '../game/contacts.js'
 import { tierName, conscienceLabel, isWanted } from '../game/renown.js'
 import { isFriendly } from '../game/market.js'
 import { COMMODITY } from '../data/commodities.js'
+import {
+  RESISTANCE,
+  joinProblem,
+  isHaven,
+  hasVault,
+  vaultUsed,
+  cellTargets,
+  cellProblem,
+  uprisingProblem,
+  wingProblem,
+  baseSites,
+  baseStage,
+  allianceWorlds,
+} from '../game/resistance.js'
+
+const WING_ORDERS = {
+  escort: 'ESCORT · DEFEND YOU',
+  engage: 'ENGAGE · ATTACK YOUR TARGET',
+  hold: 'HOLD · STAY PUT',
+}
 
 const row = (k, v, cls = '') =>
   `<div class="row"><span class="k">${k}</span><span class="v ${cls}">${v}</span></div>`
@@ -54,13 +74,24 @@ export function createDockedPanel(root, actions) {
     const needFuel = state.fuel < state.maxFuel - 0.05
     const needHull = state.hull < 99.5
     const absolution = system.owner === 'nekhet' ? absolutionCost(state) : 0
-    const market = getMarket(galaxy, state, system)
+    const market = system.inhabited ? getMarket(galaxy, state, system) : null
+    const r = state.resistance
+    const haven = isHaven(state, system)
+    const canJoin = !joinProblem(state, system)
 
     return `
       <div class="p-head">DOCKED</div>
       <div class="p-title">${esc(station.name)}</div>
-      <div class="p-sub">${allegianceLine(system)} · ${esc(system.government)}</div>
-      ${isFriendly(state, system) ? '<div class="friendly">ʿAPIRU-FRIENDLY WORLD · YOU ARE AMONG FRIENDS</div>' : ''}
+      <div class="p-sub">${station.hidden ? '<span class="apiru">■ The ʿApiru Alliance · hidden base</span>' : `${allegianceLine(system)} · ${esc(system.government)}`}</div>
+      ${
+        system.owner === 'apiru'
+          ? '<div class="friendly">FREE WORLD OF THE ʿAPIRU ALLIANCE · YOU ARE HOME</div>'
+          : station.hidden
+            ? '<div class="friendly">THE HOLLOW · THE ʿAPIRU HIDDEN BASE</div>'
+            : isFriendly(state, system)
+              ? `<div class="friendly">ʿAPIRU-FRIENDLY WORLD · YOU ARE AMONG FRIENDS${canJoin ? ' · <span class="bright">READY TO JOIN THE ALLIANCE</span>' : ''}</div>`
+              : ''
+      }
       ${notices.length ? notices.map(noticeHtml).join('') : '<div class="welcome" data-welcome></div>'}
       ${contactsHtml(state, system)}
       <div class="rows">
@@ -74,10 +105,16 @@ export function createDockedPanel(root, actions) {
       </div>
       <div class="p-controls col">
         <button data-act="launch">[L] LAUNCH</button>
-        <button data-act="view" data-view="market">[T] MARKET${market.black ? ' · <span class="warn">BLACK MARKET</span>' : ''}</button>
-        <button data-act="view" data-view="outfit">[O] OUTFITTING</button>
+        ${
+          market
+            ? `<button data-act="view" data-view="market">[T] MARKET${market.black ? ' · <span class="warn">BLACK MARKET</span>' : ''}</button>
+        <button data-act="view" data-view="outfit">[O] OUTFITTING</button>`
+            : ''
+        }
         <button data-act="view" data-view="news">[N] NEWS</button>
-        <button data-act="view" data-view="board">[B] JOBS BOARD${state.missions.active.length ? ` · ${state.missions.active.length} ACTIVE` : ''}</button>
+        ${market ? `<button data-act="view" data-view="board">[B] JOBS BOARD${state.missions.active.length ? ` · ${state.missions.active.length} ACTIVE` : ''}</button>` : ''}
+        <button data-act="view" data-view="resistance" class="${haven || canJoin ? 'apiru' : ''}">[I] THE RISING${r.followers >= 1 ? ` · ${Math.floor(r.followers)} FOLLOWERS` : ''}</button>
+        ${hasVault(state, system) ? `<button data-act="view" data-view="vault" class="apiru">[V] VAULT · ${vaultUsed(state)}/${RESISTANCE.vaultCapacity} t</button>` : ''}
         <button data-act="refuel" ${needFuel && fuelCost > 0.05 ? '' : 'disabled'}>[R] REFUEL${needFuel ? ` · ${formatCredits(fuelCost)}` : ' · FULL'}</button>
         <button data-act="repair" ${needHull && hullCost > 0.05 ? '' : 'disabled'}>[H] REPAIR${needHull ? ` · ${formatCredits(hullCost)}` : ' · SOUND'}</button>
         ${absolution ? `<button data-act="absolve" ${state.credits >= absolution ? '' : 'disabled'}>[A] ABSOLUTION WRIT · ${formatCredits(absolution)}</button>` : ''}
@@ -88,7 +125,7 @@ export function createDockedPanel(root, actions) {
   }
 
   function news({ system, state }) {
-    source ??= system.owner
+    source ??= SOURCES[system.owner] ? system.owner : 'independent'
     const items = (state.sim?.news ?? [])
       .filter((n) => n.source === source)
       .slice(0, 14)
@@ -325,9 +362,160 @@ export function createDockedPanel(root, actions) {
       <div class="p-controls"><button data-act="view" data-view="services">[ESC] BACK</button></div>`
   }
 
+  // ---------- the rising ----------
+
+  function resistance({ galaxy, state, system }) {
+    const r = state.resistance
+    const haven = isHaven(state, system)
+    const alliance = allianceWorlds(galaxy)
+    const btn = (act, label, problem, id = '') =>
+      `<button data-act="${act}" data-id="${id}" ${problem ? `disabled title="${esc(problem)}"` : ''}>${label}${problem ? ` <span class="dim">· ${esc(problem.toUpperCase())}</span>` : ''}</button>`
+
+    // this world
+    let here = ''
+    if (system.owner === 'independent' && system.inhabited) {
+      here = btn(
+        'join',
+        '[J] ASK THIS WORLD TO JOIN THE ALLIANCE',
+        joinProblem(state, system),
+      )
+    } else if (system.owner === 'apiru') {
+      here = r.safehouses[system.id]
+        ? `<div class="dim">You keep a safe house here: a vault, and a door that opens for followers.</div>`
+        : btn(
+            'safehouse',
+            `[S] OPEN A SAFE HOUSE · ${formatCredits(RESISTANCE.safehousePrice)}`,
+            state.credits < RESISTANCE.safehousePrice
+              ? 'Not enough credits'
+              : null,
+          )
+    }
+
+    const cells = r.cells
+      .map((c, i) => {
+        const s = galaxy.systems[c.systemId]
+        const problem = uprisingProblem(state, c, galaxy)
+        return `
+        <div class="cell">
+          <div><span class="bright">${i + 1}. ${esc(s.name)}</span> <span class="dim">· ${FACTIONS[s.owner]?.short ?? ''} · since day ${c.since}</span></div>
+          <div class="cell-bars">UNREST <span class="bar">${bar(s.unrest / 100)}</span> ${Math.round(s.unrest)}% · GARRISON ${Math.round(s.garrison)}</div>
+          ${haven ? btn('rise', `[${i + 1}] CALL THE RISING`, problem, c.id) : ''}
+        </div>`
+      })
+      .join('')
+
+    const targets = haven ? cellTargets(galaxy, state, system) : []
+    const cellBlock = cellProblem(state)
+    const targetList = targets
+      .map(
+        (s, i) => `
+        <div class="cell-target">
+          ${btn('cell', `${i === 0 ? '[F] ' : ''}PLANT A CELL ON ${esc(s.name.toUpperCase())}`, cellBlock, s.id)}
+          <span class="dim">${FACTIONS[s.owner].short} · unrest ${Math.round(s.unrest)}% · ${Math.hypot(s.x - system.x, s.y - system.y).toFixed(1)} ly</span>
+        </div>`,
+      )
+      .join('')
+
+    const wing = r.wingmen
+      .map(
+        (w) => `
+        <div class="wingman">
+          <span class="bright">${esc(w.name)}</span>
+          <span class="dim">· hull ${w.hull ?? 100}% · ${w.kills ?? 0} kill${w.kills === 1 ? '' : 's'}</span>
+          <button data-act="dismiss" data-id="${w.id}">DISMISS</button>
+        </div>`,
+      )
+      .join('')
+
+    const b = r.base
+    let base = ''
+    if (!b) {
+      const sites = haven ? baseSites(galaxy, state, system) : []
+      base = sites.length
+        ? sites
+            .map((s, i) =>
+              btn(
+                'base',
+                `${i === 0 ? '[P] ' : ''}SURVEY ${esc((s.name ?? s.designation).toUpperCase())} · ${Math.hypot(s.x - system.x, s.y - system.y).toFixed(1)} LY · ${formatCredits(RESISTANCE.baseSurvey)}`,
+                state.credits < RESISTANCE.baseSurvey
+                  ? 'Not enough credits'
+                  : null,
+                s.id,
+              ),
+            )
+            .join('')
+        : `<div class="dim">${haven ? 'No empty systems close enough.' : 'Plan a base from an ʿApiru haven.'}</div>`
+    } else {
+      const site = galaxy.systems[b.systemId]
+      const stage = baseStage(state)
+      base = b.built
+        ? `<div>THE HOLLOW at <span class="bright">${esc(site.name ?? site.designation)}</span> · operational</div>`
+        : `<div>Construction at <span class="bright">${esc(site.name ?? site.designation)}</span> · stage ${b.stage + 1}/${RESISTANCE.baseStages.length}: ${stage.label.toUpperCase()}</div>
+           <div class="dim">Bring ${stage.qty - b.delivered}t of ${COMMODITY[stage.commodity].name} to the construction beacon and hold still beside it.</div>`
+    }
+
+    return `
+      <div class="p-head">THE RISING · ${Math.floor(r.followers)} FOLLOWERS · ${alliance.length} FREE WORLD${alliance.length === 1 ? '' : 'S'}</div>
+      <div class="stories">
+        ${here ? `<div class="dim j-section">THIS WORLD</div>${here}` : ''}
+        <div class="dim j-section">CELLS (${r.cells.length}/${RESISTANCE.maxCells}) · each costs ${RESISTANCE.cellFollowers} followers and ${formatCredits(RESISTANCE.cellPrice)} · a rising needs ${RESISTANCE.uprisingFollowers} followers, ${RESISTANCE.uprisingWeapons}t weapons and ${RESISTANCE.uprisingUnrest}% unrest</div>
+        ${cells || '<div class="dim">No cells. Nobody inside the empires is working for you yet.</div>'}
+        ${haven ? targetList : '<div class="dim">Cells are planted and risings called from ʿApiru havens.</div>'}
+        <div class="dim j-section">YOUR WING (${r.wingmen.length}/${RESISTANCE.maxWing}) · orders: ${WING_ORDERS[r.wingOrder]} · ${formatCredits(RESISTANCE.wingUpkeep)} a day each</div>
+        ${wing || '<div class="dim">You fly alone.</div>'}
+        ${btn('hire', `[H] HIRE A WINGMAN · ${formatCredits(RESISTANCE.wingPrice)}`, wingProblem(state, system))}
+        <button data-act="order">[Y] CHANGE ORDERS</button>
+        <div class="dim j-section">THE HIDDEN BASE</div>
+        ${base}
+      </div>
+      <div class="p-controls"><button data-act="view" data-view="services">[ESC] BACK</button></div>`
+  }
+
+  // goods you hold or have stashed, side by side
+  function vaultRows(state) {
+    const ids = [
+      ...new Set([
+        ...Object.keys(state.cargo),
+        ...Object.keys(state.resistance.vault),
+      ]),
+    ]
+    return ids.filter((id) => COMMODITY[id])
+  }
+
+  function vault({ state }) {
+    const ids = vaultRows(state)
+    selected = Math.min(selected, Math.max(0, ids.length - 1))
+    const rows = ids
+      .map(
+        (id, i) => `
+        <tr class="${i === selected ? 'active' : ''}" data-act="select" data-i="${i}">
+          <td>${esc(COMMODITY[id].name)}</td>
+          <td class="num">${state.cargo[id] ?? '—'}</td>
+          <td class="num">${state.resistance.vault[id] ?? '—'}</td>
+          <td class="acts">
+            <button data-act="store" data-id="${id}" ${state.cargo[id] ? '' : 'disabled'}>STORE</button>
+            <button data-act="take" data-id="${id}" ${state.resistance.vault[id] ? '' : 'disabled'}>TAKE</button>
+          </td>
+        </tr>`,
+      )
+      .join('')
+    return `
+      <div class="p-head">VAULT · ${vaultUsed(state)}/${RESISTANCE.vaultCapacity} t</div>
+      <div class="dim">One stash, shared by every safe house and the base. Customs never see it.</div>
+      <table class="market">
+        <thead><tr><th>GOODS</th><th class="num">HOLD</th><th class="num">VAULT</th><th></th></tr></thead>
+        <tbody>${rows || '<tr><td class="dim">Nothing to stash.</td></tr>'}</tbody>
+      </table>
+      <div class="market-help dim">↑/↓ select · S store · T take · SHIFT ×10</div>
+      <div class="p-controls"><button data-act="view" data-view="services">[ESC] BACK</button></div>`
+  }
+
   function render() {
     if (!ctx) return
-    root.classList.toggle('wide', ['market', 'news', 'board'].includes(view))
+    root.classList.toggle(
+      'wide',
+      ['market', 'news', 'board', 'resistance', 'vault'].includes(view),
+    )
     root.innerHTML =
       view === 'market'
         ? market(ctx)
@@ -337,7 +525,11 @@ export function createDockedPanel(root, actions) {
             ? news(ctx)
             : view === 'board'
               ? board(ctx)
-              : services(ctx)
+              : view === 'resistance'
+                ? resistance(ctx)
+                : view === 'vault'
+                  ? vault(ctx)
+                  : services(ctx)
     if (view !== 'services' || notices.length) return
     const el = root.querySelector('[data-welcome]')
     if (ctx.welcome !== lastWelcome) {
@@ -358,13 +550,17 @@ export function createDockedPanel(root, actions) {
     // the commodity under the cursor in the market view
     selectedId() {
       if (!ctx) return null
+      if (view === 'vault') return vaultRows(ctx.state)[selected] ?? null
       return (
         getMarket(ctx.galaxy, ctx.state, ctx.system).listings[selected]?.id ??
         null
       )
     },
     move(step) {
-      const n = getMarket(ctx.galaxy, ctx.state, ctx.system).listings.length
+      const n =
+        view === 'vault'
+          ? Math.max(1, vaultRows(ctx.state).length)
+          : getMarket(ctx.galaxy, ctx.state, ctx.system).listings.length
       selected = (selected + step + n) % n
       render()
     },

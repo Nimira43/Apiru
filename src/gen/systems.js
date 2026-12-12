@@ -1,5 +1,5 @@
 import { clamp } from '../core/math.js'
-import { FACTIONS, cultureFaction } from '../data/factions.js'
+import { FACTIONS, cultureFaction, isEmpire } from '../data/factions.js'
 import {
   IMPERIAL_GOVERNMENTS,
   INDEPENDENT_GOVERNMENTS,
@@ -43,13 +43,15 @@ function rollStability(rng, s) {
 export function targetStability(s) {
   let base
   if (s.capital && s.owner === s.capital) base = 95
+  else if (s.owner === 'apiru')
+    base = 72 // free, and proud of it
   else if (s.owner === 'independent')
     base = s.government === 'Anarchy' ? 25 : (s.indepBase ?? 55)
   else base = { core: 85, province: 72, border: 55 }[s.region] ?? 65
 
   // a world ruled by people who didn't found it remembers
   const founders = cultureFaction(s.heritage)
-  if (s.owner !== 'independent' && founders.id !== s.owner)
+  if (isEmpire(s.owner) && founders.id !== s.owner)
     base -= founders.id === 'independent' ? 10 : 25
 
   return base + (s.stabNoise ?? 0)

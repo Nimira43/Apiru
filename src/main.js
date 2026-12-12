@@ -34,7 +34,7 @@ import {
 import { createFlightHud } from './ui/flightHud.js'
 import { createDockedPanel } from './ui/dockedPanel.js'
 import { welcomeLine, launchLine } from './flight/station.js'
-import { FACTIONS } from './data/factions.js'
+import { FACTIONS, isEmpire } from './data/factions.js'
 import { COMMODITY } from './data/commodities.js'
 import { OUTFITTING, buyUpgrade } from './data/outfitting.js'
 import { buy, sell, cargoUsed, recordPrices } from './game/market.js'
@@ -59,6 +59,26 @@ import {
 } from './game/missions.js'
 import { checkLoyalty, hasContact, makeContact } from './game/contacts.js'
 import {
+  initResistance,
+  resistanceDay,
+  joinAlliance,
+  joinProblem,
+  openSafehouse,
+  moveVault,
+  cellTargets,
+  cellProblem,
+  formCell,
+  launchUprising,
+  uprisingProblem,
+  hireWingman,
+  wingProblem,
+  baseSites,
+  foundBase,
+  deliverToBase,
+  isHaven,
+  hasVault,
+} from './game/resistance.js'
+import {
   addHeat,
   addRenown,
   coolHeat,
@@ -77,9 +97,12 @@ const $ = (id) => document.getElementById(id)
 
 const HINTS = {
   flight:
-    'W/S thrust · A/D turn · Q/E strafe · SPACE fire · R target · G jettison · X cruise · F assist · T nav · K dock · M map · J jump',
+    'W/S thrust · A/D turn · Q/E strafe · SPACE fire · R target · G jettison · X cruise · F assist · T nav · K dock · Y wing orders · M map · J jump',
   docked:
-    'L launch · T market · O outfitting · N news · W wait · R refuel · H repair · M map · C chart',
+    'L launch · T market · O outfitting · N news · B jobs · I the rising · V vault · W wait · R refuel · H repair · M map · C chart',
+  resistance:
+    'J join · S safe house · F plant cell · 1–5 call a rising · H hire wingman · Y orders · P survey base · ESC back',
+  vault: '↑/↓ select · S store · T take · SHIFT ×10 · ESC back',
   news: '1–3 choose source · ESC back',
   board: '1–7 accept a job · click ABANDON to drop one · ESC back',
   market: '↑/↓ select · B buy · S sell · SHIFT ×10 · X sell all · ESC back',
@@ -107,9 +130,11 @@ async function boot() {
     if (saved.sim?.systems) state.sim = restoreSim(galaxy, saved.sim)
     else startSim(galaxy, state) // a save from before the living galaxy
     if (!saved.missions) rememberOldDeeds(galaxy, state) // a save from before phase 5
+    initResistance(state)
   } else {
     galaxy = createGalaxy(seedFromUrl() ?? randomSeed())
     state = createState(galaxy)
+    initResistance(state)
     startSim(galaxy, state)
     save({ ...state, sim: serialiseSim(galaxy, state.sim) })
   }
@@ -226,6 +251,16 @@ function startGame(galaxy, state, resumed) {
     map: openMap,
     chart: () => openChart(current()),
     absolve: doAbsolve,
+    join: () => doJoin(),
+    safehouse: () => doSafehouse(),
+    cell: (id) => doCell(id),
+    rise: (id) => doRise(id),
+    hire: () => doHire(),
+    dismiss: (id) => doDismiss(id),
+    order: () => cycleWingOrder(),
+    base: (id) => doBase(id),
+    store: (id, n) => doVault(id, n, 'store'),
+    take: (id, n) => doVault(id, n, 'take'),
     wait: () => doWait(1),
     buy: (id, n) => trade('buy', id, n),
     sell: (id, n) => trade('sell', id, n),
@@ -242,7 +277,15 @@ function startGame(galaxy, state, resumed) {
   function runSim() {
     const days = state.day - state.simDay
     state.sim.apiruRuthless = isRuthless(state)
-    const { news, territoryChanged } = advanceTo(galaxy, state, state.day)
+    const { news, territoryChanged } = advanceTo(
+      galaxy,
+      state,
+      state.day,
+      (day) => {
+        for (const line of resistanceDay(galaxy, state, day))
+          comms.push(line.text, line.kind)
+      },
+    )
     if (territoryChanged) {
       map.rebuildTerritory()
       map.refresh()
@@ -387,7 +430,9 @@ function startGame(galaxy, state, resumed) {
       system,
       state,
       galaxy,
-      welcome: welcomeLine(system, state.day),
+      welcome: flight.space().station?.hidden
+        ? 'The Hollow. Lights low, voices lower. Welcome back.'
+        : welcomeLine(system, state.day),
     })
   }
 
@@ -416,7 +461,7 @@ function startGame(galaxy, state, resumed) {
     info.contraband = contrabandFor(state, current().owner).length > 0
     const owner = current().owner
     info.wanted =
-      owner !== 'independent' && isWanted(state, owner)
+      isEmpire(owner) && isWanted(state, owner)
         ? FACTIONS[owner].short.toUpperCase()
         : null
     hud.render(info, state)
@@ -485,8 +530,31 @@ function startGame(galaxy, state, resumed) {
       addHeat(state, ship.faction, ship.role === 'patrol' ? 10 : 8)
   })
 
-  events.on('kill', ({ ship, byPlayer }) => {
-    if (!byPlayer) return
+  events.on('wingLost', (w) => {
+    state.resistance.wingmen = state.resistance.wingmen.filter(
+      (x) => x.id !== w.id,
+    )
+    comms.push(`${w.name.toUpperCase()} IS DOWN · WE LOST THEM`, 'crit')
+    persist()
+  })
+
+  events.on('beacon', () => {
+    const msg = deliverToBase(state)
+    if (!msg) return
+    comms.push(msg, state.resistance.base.built ? '' : 'warn')
+    if (state.resistance.base.built) {
+      flight.rebuild()
+      addRenown(state, 3)
+    }
+    persist()
+  })
+
+  events.on('kill', ({ ship, byPlayer, byWing }) => {
+    if (byWing && !byPlayer)
+      comms.push(
+        `${byWing.name.toUpperCase()}: SPLASH ONE · ${ship.name.toUpperCase()}`,
+      )
+    if (!byPlayer && !byWing) return
     const here = current()
     if (ship.role === 'pirate') {
       const bounty = 60 + Math.round(Math.random() * 120)
@@ -613,7 +681,7 @@ function startGame(galaxy, state, resumed) {
 
     // wanted: they know your face here
     if (
-      system.owner !== 'independent' &&
+      isEmpire(system.owner) &&
       isWanted(state, system.owner) &&
       Math.random() < 0.5
     ) {
@@ -646,7 +714,10 @@ function startGame(galaxy, state, resumed) {
     }
     map.refresh()
 
-    recordPrices(galaxy, state, system)
+    // your wing patches up in the hangar
+    for (const w of state.resistance.wingmen) w.hull = 100
+
+    if (system.inhabited) recordPrices(galaxy, state, system)
     persist()
     syncUi()
   })
@@ -669,6 +740,115 @@ function startGame(galaxy, state, resumed) {
   })
 
   // ---------- actions ----------
+
+  // ---------- the rising ----------
+
+  function afterRising(msg, kind = '') {
+    if (msg) comms.push(msg, kind)
+    map.rebuildTerritory()
+    map.refresh()
+    persist()
+    syncUi()
+  }
+
+  function doJoin() {
+    const s = current()
+    const problem = joinProblem(state, s)
+    if (problem) return comms.push(problem.toUpperCase(), 'warn')
+    joinAlliance(state, s)
+    addRenown(state, 5)
+    renderBanner()
+    afterRising(
+      `${s.name.toUpperCase()} JOINS THE ʿAPIRU ALLIANCE · A FREE WORLD`,
+    )
+  }
+
+  function doSafehouse() {
+    if (!openSafehouse(state, current()))
+      return comms.push('CANNOT OPEN A SAFE HOUSE HERE', 'warn')
+    afterRising('SAFE HOUSE OPENED · VAULT AVAILABLE')
+  }
+
+  function doCell(id) {
+    const here = current()
+    if (!isHaven(state, here)) return
+    const t = id ? galaxy.systems[id] : cellTargets(galaxy, state, here)[0]
+    if (!t) return comms.push('NO WORLDS IN REACH FOR A CELL', 'warn')
+    const problem = cellProblem(state)
+    if (problem) return comms.push(problem.toUpperCase(), 'warn')
+    formCell(state, t)
+    afterRising(
+      `CELL PLANTED ON ${t.name.toUpperCase()} · THEY WILL STIR THINGS UP`,
+    )
+  }
+
+  function doRise(id) {
+    if (!isHaven(state, current())) return
+    const cell = state.resistance.cells.find((c) => c.id === id)
+    if (!cell) return
+    const problem = uprisingProblem(state, cell, galaxy)
+    if (problem) return comms.push(problem.toUpperCase(), 'warn')
+    const s = galaxy.systems[cell.systemId]
+    launchUprising(galaxy, state, cell)
+    addRenown(state, 4)
+    afterRising(
+      `${s.name.toUpperCase()} RISES · THE ʿAPIRU ARE WITH THEM`,
+      'warn',
+    )
+  }
+
+  function doHire() {
+    const problem = wingProblem(state, current())
+    if (problem) return comms.push(problem.toUpperCase(), 'warn')
+    const w = hireWingman(galaxy, state, current())
+    afterRising(`${w.name.toUpperCase()} JOINS YOUR WING`)
+  }
+
+  function doDismiss(id) {
+    const w = state.resistance.wingmen.find((x) => x.id === id)
+    if (!w) return
+    state.resistance.wingmen = state.resistance.wingmen.filter((x) => x !== w)
+    afterRising(`${w.name.toUpperCase()} STOOD DOWN`)
+  }
+
+  const ORDER_CYCLE = ['escort', 'engage', 'hold']
+  const ORDER_LINES = {
+    escort: 'WING · ESCORT · STAYING ON YOUR WING',
+    engage: 'WING · ENGAGE · GOING FOR YOUR TARGET',
+    hold: 'WING · HOLD · HOLDING POSITION',
+  }
+  function cycleWingOrder() {
+    const r = state.resistance
+    if (!r.wingmen.length) return comms.push('YOU HAVE NO WING', 'warn')
+    r.wingOrder = ORDER_CYCLE[(ORDER_CYCLE.indexOf(r.wingOrder) + 1) % 3]
+    comms.push(ORDER_LINES[r.wingOrder])
+    persist()
+    if (flight.isDocked()) syncUi()
+  }
+
+  function doBase(id) {
+    const here = current()
+    if (!isHaven(state, here)) return
+    const site = id ? galaxy.systems[id] : baseSites(galaxy, state, here)[0]
+    if (!site) return comms.push('NO SITES IN REACH', 'warn')
+    if (!foundBase(state, site))
+      return comms.push('CANNOT SURVEY A BASE NOW', 'warn')
+    afterRising(
+      `BASE SITE CHOSEN · ${(site.name ?? site.designation).toUpperCase()} · CONSTRUCTION BEACON PLACED`,
+    )
+  }
+
+  function doVault(id, n, dir) {
+    if (!id || !hasVault(state, current())) return
+    const space = state.cargoCapacity - cargoUsed(state)
+    const moved = moveVault(state, id, n, dir, space)
+    if (!moved) return
+    comms.push(
+      `${dir === 'store' ? 'STASHED' : 'TOOK'} ${moved}T ${COMMODITY[id].name.toUpperCase()}`,
+    )
+    persist()
+    syncUi()
+  }
 
   function doLaunch() {
     if (!flight.isDocked()) return
@@ -831,6 +1011,10 @@ function startGame(galaxy, state, resumed) {
       return comms.push(`${s.designation}: NO SETTLEMENT · NO STATION`, 'warn')
     if (s.capital)
       comms.push(`THRONE WORLD OF THE ${f.name.toUpperCase()}`, 'warn')
+    else if (s.owner === 'apiru')
+      comms.push(
+        `${s.name.toUpperCase()} · A FREE WORLD OF THE ʿAPIRU · WELCOME HOME`,
+      )
     else if (s.owner === 'independent')
       comms.push(
         `${s.name.toUpperCase()} · ${regionLabel(s).toUpperCase()} · NO IMPERIAL PATROLS`,
@@ -937,6 +1121,35 @@ function startGame(galaxy, state, resumed) {
         }
         return
       }
+      if (docked.view === 'resistance') {
+        const r = state.resistance
+        if (k === 'j') doJoin()
+        if (k === 's') doSafehouse()
+        if (k === 'f') doCell()
+        if (k === 'h') doHire()
+        if (k === 'y') cycleWingOrder()
+        if (k === 'p') doBase()
+        const cell = r.cells[Number(k) - 1]
+        if (cell) doRise(cell.id)
+        if (k === 'escape' || k === 'i') {
+          docked.setView('services')
+          syncUi()
+        }
+        return
+      }
+      if (docked.view === 'vault') {
+        const id = docked.selectedId()
+        const n = e.shiftKey ? 10 : 1
+        if (k === 'arrowup') docked.move(-1)
+        if (k === 'arrowdown') docked.move(1)
+        if (k === 's' || k === 'arrowright') doVault(id, n, 'store')
+        if (k === 't' || k === 'arrowleft') doVault(id, n, 'take')
+        if (k === 'escape' || k === 'v') {
+          docked.setView('services')
+          syncUi()
+        }
+        return
+      }
       if (docked.view === 'outfit') {
         const item = OUTFITTING[Number(k) - 1]
         if (item) doUpgrade(item.id)
@@ -947,6 +1160,16 @@ function startGame(galaxy, state, resumed) {
         return
       }
       if (k === 'l') doLaunch()
+      const market = current().inhabited
+      if (k === 'i') {
+        docked.setView('resistance')
+        syncUi()
+      }
+      if (k === 'v' && hasVault(state, current())) {
+        docked.setView('vault')
+        syncUi()
+      }
+      if (!market && 'tob'.includes(k)) return
       if (k === 't') {
         docked.setView('market')
         syncUi()
@@ -998,6 +1221,7 @@ function startGame(galaxy, state, resumed) {
       )
     }
     if (k === 'g') doJettison()
+    if (k === 'y') cycleWingOrder()
     if (k === 'k') {
       const r = flight.toggleAutodock()
       const msg = {

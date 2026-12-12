@@ -4,7 +4,7 @@
 // are saved, and only for systems you have traded in.
 import { clamp } from '../core/math.js'
 import { forkRng } from '../core/rng.js'
-import { FACTIONS } from '../data/factions.js'
+import { FACTIONS, isEmpire } from '../data/factions.js'
 import { COMMODITIES, COMMODITY, isIllegal } from '../data/commodities.js'
 import { conditionPriceFactor } from '../sim/conditions.js'
 
@@ -13,17 +13,18 @@ const RECOVERY = 0.88 // fraction of a market disturbance that remains after a d
 const BLACK_PREMIUM = { buy: 1.3, sell: 1.6 }
 
 const isConquered = (s) =>
-  s.owner !== 'independent' && s.heritage !== FACTIONS[s.owner].culture
+  isEmpire(s.owner) && s.heritage !== FACTIONS[s.owner].culture
 
 // Imperial stations with a black market: where order has frayed
 export const hasBlackMarket = (s) =>
   s.inhabited &&
-  s.owner !== 'independent' &&
+  isEmpire(s.owner) &&
   !s.capital &&
   (s.stability < 55 || s.government === 'Penal Colony' || isConquered(s))
 
 export const isFriendly = (state, s) =>
-  s.owner === 'independent' && Boolean(state.sim?.friendly?.[s.id])
+  s.owner === 'apiru' ||
+  (s.owner === 'independent' && Boolean(state.sim?.friendly?.[s.id]))
 
 // ---------- baseline ----------
 // The random parts are fixed per system and cached. Everything else is worked out

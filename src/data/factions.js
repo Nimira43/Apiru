@@ -18,6 +18,15 @@ export const FACTIONS = {
     capital: 'Nekhet',
     colour: '#4f9bd9',
   },
+  // the alliance of free worlds you build
+  apiru: {
+    id: 'apiru',
+    name: 'The ʿApiru Alliance',
+    short: 'ʿApiru',
+    adjective: 'ʿApiru',
+    culture: 'frontier',
+    colour: '#2fd8a0',
+  },
   independent: {
     id: 'independent',
     name: 'Independent',
@@ -30,5 +39,7 @@ export const FACTIONS = {
 
 export const EMPIRES = ['ashkur', 'nekhet']
 
+export const isEmpire = (f) => f === 'ashkur' || f === 'nekhet'
+
 export const cultureFaction = (culture) =>
-  Object.values(FACTIONS).find((f) => f.culture === culture)
+  Object.values(FACTIONS).find((f) => f.culture === culture && f.id !== 'apiru')

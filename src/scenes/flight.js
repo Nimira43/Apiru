@@ -76,9 +76,11 @@ export function createFlightScene({
 
   function enter(mode) {
     const system = galaxy.systems[state.location]
+    const base = state.resistance?.base
     space = buildSystemSpace(galaxy.getDetail(system), {
       seed: galaxy.seed,
       day: state.day,
+      base: base?.systemId === system.id ? base : null,
     })
     traffic = createTraffic(
       space,
@@ -86,7 +88,12 @@ export function createFlightScene({
         galaxy.seed,
         `traffic:${system.id}:${state.day}:${Math.random()}`,
       ),
-      { combat, events, judge: trafficCtx.judge },
+      {
+        combat,
+        events,
+        judge: trafficCtx.judge,
+        wingmen: state.resistance?.wingmen ?? [],
+      },
     )
     combat.clear()
     target = null
@@ -95,6 +102,7 @@ export function createFlightScene({
     vitals.overheated = false
     navList = [
       space.station,
+      space.beacon,
       ...space.bodies.filter((b) => b.kind === 'planet'),
       space.star,
     ].filter(Boolean)
@@ -137,6 +145,7 @@ export function createFlightScene({
     const pose = launchPose(space.station)
     Object.assign(player, createPlayer(), pose)
     player.isPlayer = true
+    traffic.syncWing(state.resistance?.wingmen ?? [])
     docked = false
     cleared = true
     launchGrace = 2.5
@@ -211,6 +220,55 @@ export function createFlightScene({
     }
   }
 
+  // ---------- the base construction site ----------
+
+  let beaconTimer = 0
+  function checkBeacon(dt) {
+    const b = space.beacon
+    if (!b) return
+    beaconTimer -= dt
+    const d = Math.hypot(b.x - player.x, b.y - player.y)
+    if (d < 700 && speedOf(player) < 120 && beaconTimer <= 0) {
+      beaconTimer = 2
+      events.emit('beacon', b)
+    }
+  }
+
+  function drawBeacon(b, pixel) {
+    const pulse = 0.5 + 0.5 * Math.sin(time * 3)
+    ctx.save()
+    ctx.translate(b.x, b.y)
+    ctx.strokeStyle = '#2fd8a0'
+    ctx.lineWidth = 1.5 * pixel
+    // the frame grows with each stage
+    ctx.globalAlpha = 0.85
+    const arms = 4 + (b.stage ?? 0) * 4
+    for (let i = 0; i < arms; i++) {
+      const a = (i / arms) * TAU + time * 0.05
+      ctx.beginPath()
+      ctx.moveTo(Math.cos(a) * 60, Math.sin(a) * 60)
+      ctx.lineTo(
+        Math.cos(a) * (140 + (b.stage ?? 0) * 60),
+        Math.sin(a) * (140 + (b.stage ?? 0) * 60),
+      )
+      ctx.stroke()
+    }
+    ctx.beginPath()
+    ctx.arc(0, 0, 60, 0, TAU)
+    ctx.stroke()
+    ctx.globalAlpha = 0.25 + pulse * 0.5
+    ctx.fillStyle = '#a6ffbf'
+    ctx.beginPath()
+    ctx.arc(0, 0, 14 + pulse * 6, 0, TAU)
+    ctx.fill()
+    ctx.globalAlpha = 0.2
+    ctx.setLineDash([10 * pixel, 10 * pixel])
+    ctx.beginPath()
+    ctx.arc(0, 0, 700, 0, TAU)
+    ctx.stroke()
+    ctx.restore()
+  }
+
   // ---------- combat ----------
 
   const maxShield = () =>
@@ -274,13 +332,20 @@ export function createFlightScene({
     }
   }
 
-  function onShipHit(ship, dmg, byPlayer) {
+  function onShipHit(ship, dmg, byPlayer, shooter) {
     if (byPlayer && !(ship.mode === 'attack' && ship.target?.isPlayer)) {
       events.emit('assault', ship)
       traffic.turnHostile(ship, 'attacked')
     }
+    const byWing = shooter?.wing ? shooter : null
+    if (byWing) traffic.wingHit(ship, byWing)
     if (!combat.damage(ship, dmg)) return
     ship.dead = true
+    if (ship.wing) {
+      combat.explode(ship.x, ship.y, ship.vx, ship.vy, true)
+      events.emit('wingLost', ship.record)
+      return
+    }
     combat.explode(ship.x, ship.y, ship.vx, ship.vy, ship.role === 'patrol')
     const pool = LOOT[ship.role]
     const items = []
@@ -293,13 +358,16 @@ export function createFlightScene({
     }
     combat.dropCargo(ship.x, ship.y, items, ship.vx, ship.vy)
     if (target === ship) target = null
-    events.emit('kill', { ship, byPlayer })
+    if (byWing) byWing.record.kills = (byWing.record.kills ?? 0) + 1
+    events.emit('kill', { ship, byPlayer, byWing: byWing?.record ?? null })
   }
 
   function updateCombat(dt) {
     trafficCtx.playerActive = !docked && player.alive
     player.cruising = player.cruise === 'on'
     player.speed = speedOf(player)
+    trafficCtx.wingOrder = state.resistance?.wingOrder ?? 'escort'
+    trafficCtx.playerTarget = target
     traffic.update(dt, trafficCtx)
     combat.update(dt, {
       player,
@@ -374,6 +442,7 @@ export function createFlightScene({
       } else event = updatePlayer(player, input, dt, { massLocked, cruiseCap })
       if (event) events.emit(`cruise:${event}`)
       checkCollisions()
+      checkBeacon(dt)
       if (player.thrust > 0 && Math.random() < 0.5 && player.cruise === 'off') {
         const bx = player.x - Math.cos(player.angle) * 12
         const by = player.y - Math.sin(player.angle) * 12
@@ -533,9 +602,12 @@ export function createFlightScene({
       }
     }
 
+    if (space.beacon && visible(space.beacon.x, space.beacon.y, 800))
+      drawBeacon(space.beacon, pixel)
+
     // traffic
     for (const s of traffic.ships) {
-      if (!visible(s.x, s.y, 200)) continue
+      if (s.stowed || !visible(s.x, s.y, 200)) continue
       const scale = Math.max(1, MIN_SHIP_PX / (SHIP.length * cam.zoom))
       drawShip(ctx, HULLS[s.shape], s.x, s.y, s.angle, scale, {
         thrust: s.thrust,
@@ -561,7 +633,19 @@ export function createFlightScene({
     // body labels when they're big enough to matter
     ctx.font = '15px VT323, monospace'
     ctx.textAlign = 'center'
-    for (const b of [space.star, ...space.bodies, ...(st ? [st] : [])]) {
+    for (const s of traffic.ships) {
+      if (!s.wing || s.stowed || docked) continue
+      const sx = (s.x - cam.x) * cam.zoom + w / 2
+      const sy = (s.y - cam.y) * cam.zoom + h / 2 + 22
+      ctx.fillStyle = 'rgba(47, 216, 160, 0.75)'
+      ctx.fillText(s.name.toUpperCase(), sx, sy)
+    }
+    for (const b of [
+      space.star,
+      ...space.bodies,
+      ...(st ? [st] : []),
+      ...(space.beacon ? [space.beacon] : []),
+    ]) {
       const sr = (b.r ?? 0) * cam.zoom
       if (b.kind === 'moon' && sr < 3) continue
       const sx = (b.x - cam.x) * cam.zoom + w / 2
@@ -676,9 +760,29 @@ export function createFlightScene({
     { passive: false },
   )
 
+  // the system changed under you (the base just came online): rebuild it in place
+  function rebuild() {
+    const keep = { ...player }
+    const wasDocked = docked
+    enter(wasDocked ? 'docked' : 'arrive')
+    if (!wasDocked) {
+      Object.assign(player, keep)
+      // a station just appeared around you: step clear of it
+      const st = space.station
+      const d = st ? Math.hypot(player.x - st.x, player.y - st.y) : Infinity
+      if (d < STATION.radius + 400) {
+        const a = Math.atan2(player.y - st.y, player.x - st.x)
+        player.x = st.x + Math.cos(a) * (STATION.radius + 400)
+        player.y = st.y + Math.sin(a) * (STATION.radius + 400)
+      }
+      snapCamera()
+    }
+  }
+
   return {
     enter,
     launch,
+    rebuild,
     start() {
       if (running) return
       running = true

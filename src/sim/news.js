@@ -230,6 +230,38 @@ Object.assign(TEMPLATES, {
     [owner]: `ESCAPE FROM ${up(name)}. ${culprits(named, owner)} ARE BEING HUNTED.`,
     independent: `Somebody walked out of ${name}. Nobody walks out of ${name}.`,
   }),
+  liberated: ({ name, owner }) => ({
+    [owner]:
+      owner === 'ashkur'
+        ? `${up(name)} LOST TO ʿAPIRU INSURGENTS. THE GENERAL STAFF VOWS ITS RETURN.`
+        : `${up(name)} FALLS TO THE ʿAPIRU HERESY. THE THRONE WEEPS.`,
+    independent: `${name} is free, and it has raised the ʿApiru banner. The alliance grows.`,
+  }),
+  uprisingCrushed: ({ name, owner }) => ({
+    [owner]: `ʿAPIRU-BACKED INSURRECTION AT ${up(name)} CRUSHED. THE GUILTY ARE RECORDED.`,
+    independent: `The rising at ${name} failed. The ʿApiru lost good people there.`,
+  }),
+  uprising: ({ name, owner }) => ({
+    [owner]: `ʿAPIRU AGITATORS INCITE VIOLENCE AT ${up(name)}.`,
+    independent: `${name} has risen, and this time the ʿApiru are with them.`,
+  }),
+  joined: ({ name }) => ({
+    ashkur: `${up(name)} DECLARES FOR THE ʿAPIRU BANDITS. A MISTAKE IT WILL REGRET.`,
+    nekhet: `${up(name)} EMBRACES THE ʿAPIRU HERESY.`,
+    independent: `${name} has joined the ʿApiru alliance. Free worlds, standing together.`,
+  }),
+  cellLost: ({ name, owner }) => ({
+    [owner]: `ʿAPIRU CELL UNCOVERED AT ${up(name)}. ARRESTS MADE.`,
+    independent: `They rolled up an ʿApiru cell on ${name}. Bad news.`,
+  }),
+  baseRaided: ({ owner }) => ({
+    [owner]:
+      owner === 'ashkur'
+        ? 'HEGEMONY FORCES DESTROY A HIDDEN ʿAPIRU NEST.'
+        : 'THE HOLY ORDERS PURGE A SECRET ʿAPIRU LAIR.',
+    independent:
+      'Someone found an ʿApiru hideout and burned it. Watch your heat.',
+  }),
   patrolKilled: ({ name, owner, named }) => ({
     [owner]:
       owner === 'ashkur'

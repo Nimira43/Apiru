@@ -98,6 +98,7 @@ export function drawScanner(
 
   // ships: faction-coloured triangles pointing along their heading
   for (const s of ships) {
+    if (s.stowed) continue
     const p = project(s.x, s.y)
     if (!p) continue
     const a = s.angle + rot

@@ -6,7 +6,7 @@
 // smaller effect) and ruthless (easier, bigger, and ordinary people pay for it).
 import { clamp } from '../core/math.js'
 import { forkRng } from '../core/rng.js'
-import { FACTIONS } from '../data/factions.js'
+import { FACTIONS, isEmpire } from '../data/factions.js'
 import { COMMODITY } from '../data/commodities.js'
 import { hasBlackMarket } from './market.js'
 import { addCondition, hasCondition } from '../sim/conditions.js'
@@ -32,7 +32,7 @@ const DETECTION = {
 
 const other = (e) => (e === 'ashkur' ? 'nekhet' : 'ashkur')
 const imperial = (s) =>
-  s.owner !== 'independent' && !(s.capital && s.owner === s.capital)
+  isEmpire(s.owner) && !(s.capital && s.owner === s.capital)
 
 // ---------- job types ----------
 // tier: renown tier needed · pick: which worlds can be targets · make: the job itself
@@ -400,9 +400,7 @@ function generate(galaxy, state, origin) {
   const contacts = contactsAt(state, origin.id)
   // imperial stations only offer covert work through a contact or the black market
   const covertOk =
-    origin.owner === 'independent' ||
-    contacts.length > 0 ||
-    hasBlackMarket(origin)
+    !isEmpire(origin.owner) || contacts.length > 0 || hasBlackMarket(origin)
   const cap = Math.max(4, state.cargoCapacity - 4)
 
   const nearby = galaxy.systems.filter((s) => {
@@ -508,7 +506,7 @@ export function failMissions(state, ids) {
 // ---------- resolution ----------
 
 function detectionChance(state, s, m) {
-  if (s.owner === 'independent') return 0
+  if (!isEmpire(s.owner)) return 0
   let p = (DETECTION[s.government] ?? 0.4) * (m.risk ?? 0)
   p += (state.heat[s.owner] ?? 0) * 0.004
   if (hasContact(state, s.id, 'dockmaster')) p -= 0.3
@@ -543,7 +541,7 @@ export function resolveAtDock(galaxy, state, system, roll = Math.random) {
       const fine = Math.round(100 + m.reward * 0.5)
       const paid = Math.min(fine, state.credits)
       state.credits -= paid
-      if (system.owner !== 'independent') state.offences[system.owner] += 1
+      if (isEmpire(system.owner)) state.offences[system.owner] += 1
       addHeat(state, system.owner, 25)
       addRenown(state, -1)
       notices.push({

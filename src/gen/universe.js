@@ -89,7 +89,7 @@ function computeStats(systems, mainComponent) {
     systems: systems.length,
     inhabited: 0,
     connected: 0,
-    byOwner: { ashkur: 0, nekhet: 0, independent: 0 },
+    byOwner: { ashkur: 0, nekhet: 0, independent: 0, apiru: 0 },
     byRegion: {},
     conquered: 0,
   }

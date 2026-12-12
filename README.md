@@ -80,6 +80,20 @@ The player's manual is `docs/manual.md` (The March Pilot's Handbook). Lore lives
 - New outfitting: beam laser, shield booster, military armour
 - Kills have consequences: heat, renown, cruelty, and the news
 
+## Phase 7: the rising
+
+- The ʿApiru Alliance is a third power: friendly worlds can join (I → J), and alliance worlds are Havens with no customs
+- Followers grow daily from free worlds, friendly worlds and safe houses
+- Safe houses (500 CR) on alliance worlds, sharing one 100 t vault that customs never see
+- Cells planted on imperial worlds raise unrest and wear down garrisons, and can be caught
+- Risings: a cell plus 20 followers and 10 t weapons sparks a backed revolt; if it wins, the world joins the alliance
+- Wingmen (up to two): formation flying, escort / engage / hold orders (Y), they improve with kills, cost daily upkeep, and can die
+- The hidden base: survey an empty system, build it in three stages at a construction beacon, then dock at The Hollow; high heat risks a raid
+- New news stories: joined, liberated, uprisings, cells lost, base raided
+- Map: alliance territory in teal, with cell (✕) and base (◇) markers on every layer
+
+Next, phase 8: the thrones strike back with counter-offensives and fleets, and the war ends with both thrones toppled.
+
 ## Keys
 
 ### Flight
@@ -96,6 +110,7 @@ The player's manual is `docs/manual.md` (The March Pilot's Handbook). Lore lives
 | F        | Flight assist on/off                            |
 | T        | Cycle nav target                                |
 | K        | Docking computer (if fitted)                    |
+| Y        | Wing orders: escort / engage / hold             |
 | M or Tab | Galaxy map                                      |
 | J        | Hyperspace to the galaxy map target             |
 | C        | System chart                                    |
@@ -114,6 +129,8 @@ The player's manual is `docs/manual.md` (The March Pilot's Handbook). Lore lives
 | R     | Refuel                                                   |
 | H     | Repair                                                   |
 | A     | Absolution writ (Nekheti stations)                       |
+| I     | The Rising: alliance, cells, risings, wing, base         |
+| V     | Vault (at safe houses and the base)                      |
 | M / C | Galaxy map / system chart                                |
 
 ### Galaxy map

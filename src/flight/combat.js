@@ -9,6 +9,7 @@ const BOLT_COLOURS = {
   ashkur: '#ff3b2a',
   nekhet: '#ffd27a',
   independent: '#ffb000',
+  apiru: '#2fd8a0',
 }
 
 const SHIP_HIT_RADIUS = 16
@@ -111,7 +112,7 @@ export function createCombat({ particles }) {
 
       if (b.shooter === 'player') {
         for (const s of hooks.ships) {
-          if (s.dead) continue
+          if (s.dead || s.wing || s.stowed) continue // no friendly fire
           if (near(s, SHIP_HIT_RADIUS)) {
             b.life = 0
             hooks.onShipHit(s, b.damage, true)
@@ -127,7 +128,7 @@ export function createCombat({ particles }) {
       } else if (b.target && !b.target.dead) {
         if (near(b.target, SHIP_HIT_RADIUS)) {
           b.life = 0
-          hooks.onShipHit(b.target, b.damage, false)
+          hooks.onShipHit(b.target, b.damage, false, b.shooter)
         }
       }
     }

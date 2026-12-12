@@ -61,6 +61,13 @@ export function createStatusPanel(root, { onSearch }) {
         ) +
         row('THE THRONES', stance.toUpperCase(), stanceCls) +
         row('RENOWN', tierName(state.renown).toUpperCase(), 'bright') +
+        (state.resistance
+          ? row(
+              'THE RISING',
+              `${Math.floor(state.resistance.followers)} FOLLOWERS · ${state.resistance.cells.length} CELLS · ${state.resistance.wingmen.length} WING`,
+              'apiru',
+            )
+          : '') +
         Object.entries(state.heat ?? {})
           .filter(([, h]) => h >= 5)
           .map(([f, h]) =>
@@ -128,7 +135,11 @@ export function createTargetPanel(root, { onJump, onChart, onClose }) {
               system.unrest >= 50 ? 'crit' : 'warn',
             ),
           )
-        if (system.owner !== 'independent' && system.garrison !== undefined)
+        if (
+          system.owner !== 'independent' &&
+          system.garrison !== undefined &&
+          system.owner !== 'apiru'
+        )
           rows.push(
             row(
               'GARRISON',
@@ -182,11 +193,21 @@ function jobsAndNetwork(system, state) {
   const jobs = missionsTargeting(state, system.id)
   const contacts = contactsAt(state, system.id)
   const free =
-    system.owner === 'independent' && state.sim?.friendly?.[system.id]
-  if (!jobs.length && !contacts.length && !free) return ''
+    system.owner === 'apiru' ||
+    (system.owner === 'independent' && state.sim?.friendly?.[system.id])
+  const r = state.resistance
+  const cell = r?.cells.find((c) => c.systemId === system.id)
+  const base = r?.base?.systemId === system.id ? r.base : null
+  const safehouse = r?.safehouses[system.id]
+  const backed = state.sim?.backed?.[system.id]
+  if (!jobs.length && !contacts.length && !free && !cell && !base && !backed)
+    return ''
   return `
     <div class="intel">
-      ${free ? '<div class="bright">ʿAPIRU-FRIENDLY WORLD</div>' : ''}
+      ${system.owner === 'apiru' ? `<div class="apiru">FREE WORLD OF THE ALLIANCE${safehouse ? ' · SAFE HOUSE' : ''}</div>` : free ? '<div class="bright">ʿAPIRU-FRIENDLY WORLD</div>' : ''}
+      ${cell ? `<div class="apiru">ʿAPIRU CELL ACTIVE · SINCE DAY ${cell.since}</div>` : ''}
+      ${backed ? '<div class="warn">ʿAPIRU-BACKED RISING UNDER WAY</div>' : ''}
+      ${base ? `<div class="apiru">${base.built ? 'THE HOLLOW · YOUR HIDDEN BASE' : 'HIDDEN BASE · UNDER CONSTRUCTION'}</div>` : ''}
       ${jobs.map((m) => `<div class="row"><span class="k warn">JOB</span><span class="v">${esc(m.title)} · ${m.deadline - state.day} DAYS</span></div>`).join('')}
       ${contacts.map((c) => `<div class="row"><span class="k">CONTACT</span><span class="v bright">${esc(c.name)} · ${roleLabel(c.role)}</span></div>`).join('')}
     </div>`
@@ -195,7 +216,7 @@ function jobsAndNetwork(system, state) {
 // Key for the stability, events and network layers
 function legend(layer) {
   if (layer === 'network')
-    return `<div class="legend"><span class="bright">◯ FREE WORLD</span> · <span style="color:#33ff66">◆ CONTACT</span> · <span style="color:#ffb000">[ ] JOB</span></div>`
+    return `<div class="legend"><span class="bright">◯ FREE WORLD</span> · <span style="color:#33ff66">◆ CONTACT</span> · <span style="color:#ffb000">[ ] JOB</span> · <span class="apiru">✕ CELL · ◇ BASE</span></div>`
   if (layer === 'stability')
     return `<div class="legend"><span style="color:#33ff66">● CALM</span> <span style="color:#c8ff4a">● UNEASY</span> <span style="color:#ffb000">● RESTLESS</span> <span style="color:#ff4a3d">● COLLAPSING</span></div>`
   if (layer === 'events')

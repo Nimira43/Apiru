@@ -32,4 +32,5 @@ export const REGION_LABELS = {
   march: 'The March',
   fringe: 'Fringe',
   wilds: 'Unclaimed Wilds',
+  free: 'Free World',
 }

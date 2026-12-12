@@ -10,8 +10,11 @@
 //   attack     fighting its target (you, or an enemy ship)
 //   flee       running for it
 //   loot       a pirate scooping up what you dropped
+//
+// Your wingmen fly in here too (wing: true). They keep formation, defend you,
+// go after your target on command, and never answer to anyone else.
 import { TAU, clamp } from '../core/math.js'
-import { STATION } from './constants.js'
+import { STATION, SHIP } from './constants.js'
 import { toLocal, launchPose, approachPoint } from './station.js'
 import { SHIP_CLASSES, FACTION_TWEAKS, SHIP_NAMES } from '../data/ships.js'
 
@@ -53,6 +56,11 @@ function factionMix(system) {
       ['ashkur', 2],
       ['nekhet', 2],
     ]
+  if (system.owner === 'apiru')
+    return [
+      ['apiru', 6],
+      ['independent', 4],
+    ]
   if (system.owner === 'independent')
     return [
       ['independent', 9],
@@ -65,7 +73,22 @@ function factionMix(system) {
   ]
 }
 
-export function createTraffic(space, rng, { combat, events, judge }) {
+const FORMATION = [
+  [-110, -90],
+  [-110, 90],
+]
+const WING_STATS = {
+  hull: 70,
+  shield: 50,
+  turn: 3.2,
+  weapon: { damage: 8, cooldown: 0.3, speed: 900, life: 1.1 },
+}
+
+export function createTraffic(
+  space,
+  rng,
+  { combat, events, judge, wingmen = [] },
+) {
   const { system, station, bodies } = space
   const ships = []
   const pending = [] // relaunch times
@@ -174,6 +197,152 @@ export function createTraffic(space, rng, { combat, events, judge }) {
         angle: rng.float(0, TAU),
       }),
     )
+  }
+
+  // ---------- wingmen ----------
+
+  function makeWing(w, slot) {
+    const base = SHIP_CLASSES.patrol.weapon
+    const bonus = 1 + Math.min(0.5, (w.kills ?? 0) * 0.05) // they get better
+    const ship = {
+      faction: 'apiru',
+      role: 'patrol',
+      wing: true,
+      record: w, // the saved wingman, kept in step
+      slot,
+      shape: 'apiru',
+      name: w.name,
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      angle: 0,
+      speed: 0,
+      maxSpeed: SHIP.maxSpeedFree + 60,
+      turn: WING_STATS.turn,
+      weapon: {
+        ...base,
+        ...WING_STATS.weapon,
+        damage: WING_STATS.weapon.damage * bonus,
+      },
+      cooldown: 0,
+      maxHull: WING_STATS.hull,
+      hull: (WING_STATS.hull * (w.hull ?? 100)) / 100,
+      maxShield: WING_STATS.shield,
+      shield: WING_STATS.shield,
+      lastHit: 99,
+      thrust: 0,
+      mode: 'escort',
+      target: null,
+      timer: 0,
+      strafe: slot === 0 ? -1 : 1,
+      stowed: true, // in the hangar until you're flying
+    }
+    return ship
+  }
+  wingmen.forEach((w, i) => ships.push(makeWing(w, i)))
+
+  function formationPoint(ship, p) {
+    const [back, side] = FORMATION[ship.slot % FORMATION.length]
+    const c = Math.cos(p.angle)
+    const s = Math.sin(p.angle)
+    return { x: p.x + c * back - s * side, y: p.y + s * back + c * side }
+  }
+
+  function snapToFormation(ship, p) {
+    const f = formationPoint(ship, p)
+    Object.assign(ship, {
+      x: f.x,
+      y: f.y,
+      angle: p.angle,
+      vx: p.vx,
+      vy: p.vy,
+      speed: Math.hypot(p.vx, p.vy),
+    })
+  }
+
+  // someone shooting at you (or at your wing) within reach
+  function wingThreat(ship, p) {
+    let best = null
+    let bestD = 4500
+    for (const s of ships) {
+      if (s.dead || s.wing || s.mode !== 'attack') continue
+      if (!(s.target?.isPlayer || s.target?.wing)) continue
+      const d =
+        Math.hypot(s.x - ship.x, s.y - ship.y) * (s.target === ship ? 0.6 : 1)
+      if (d < bestD && Math.hypot(s.x - p.x, s.y - p.y) < 7000) {
+        best = s
+        bestD = d
+      }
+    }
+    return best
+  }
+
+  function updateWing(ship, dt, ctx) {
+    ship.lastHit += dt
+    if (ship.lastHit > 4)
+      ship.shield = Math.min(ship.maxShield, ship.shield + 4 * dt)
+    ship.record.hull = Math.max(1, Math.round((100 * ship.hull) / ship.maxHull))
+    const p = ctx.player
+    if (!ctx.playerActive) {
+      ship.stowed = true
+      return false
+    }
+    // cruising: they jump with you and drop in alongside
+    if (
+      ship.stowed ||
+      p.cruising ||
+      Math.hypot(p.x - ship.x, p.y - ship.y) > 9000
+    ) {
+      ship.stowed = p.cruising
+      snapToFormation(ship, p)
+      if (!p.cruising) ship.stowed = false
+      return false
+    }
+
+    const order = ctx.wingOrder ?? 'escort'
+    let foe =
+      ship.target && !ship.target.dead && ships.includes(ship.target)
+        ? ship.target
+        : null
+    if (
+      order === 'engage' &&
+      ctx.playerTarget &&
+      !ctx.playerTarget.wing &&
+      !ctx.playerTarget.dead
+    )
+      foe = ctx.playerTarget
+    // finish off anyone running, as long as they're close
+    const chasing =
+      foe?.mode === 'flee' && Math.hypot(foe.x - ship.x, foe.y - ship.y) < 3500
+    if (!foe || (order !== 'engage' && foe.mode !== 'attack' && !chasing))
+      foe = wingThreat(ship, p)
+    ship.target = foe
+
+    if (foe) {
+      ship.mode = 'attack'
+      fight(ship, foe, dt)
+      // stray too far from you and they come back
+      if (order !== 'engage' && Math.hypot(p.x - ship.x, p.y - ship.y) > 6000)
+        ship.target = null
+      return false
+    }
+
+    ship.mode = order === 'hold' ? 'hold' : 'escort'
+    if (order === 'hold') {
+      ship.speed = Math.max(0, ship.speed - 200 * dt)
+      move(ship, dt)
+      return false
+    }
+    const f = formationPoint(ship, p)
+    const ps = Math.hypot(p.vx, p.vy)
+    const d = steer(ship, f.x, f.y, dt, ps, Math.max(ship.maxSpeed, ps + 120))
+    if (d < 40) {
+      // settle into formation: match heading
+      const diff = wrapAngle(p.angle - ship.angle)
+      ship.angle += clamp(diff, -ship.turn * dt, ship.turn * dt)
+    }
+    return false
   }
 
   // ---------- movement ----------
@@ -292,6 +461,7 @@ export function createTraffic(space, rng, { combat, events, judge }) {
   let PLAYER = null // the player's ship, refreshed each frame
 
   function updateShip(ship, dt, ctx) {
+    if (ship.wing) return updateWing(ship, dt, ctx)
     ship.lastHit += dt
     if (ship.lastHit > 4)
       ship.shield = Math.min(ship.maxShield, ship.shield + 3 * dt)
@@ -338,6 +508,7 @@ export function createTraffic(space, rng, { combat, events, judge }) {
       const enemy = ships.find(
         (s) =>
           !s.dead &&
+          !s.wing &&
           s.faction !== ship.faction &&
           s.faction !== 'independent' &&
           Math.hypot(s.x - ship.x, s.y - ship.y) < 5000,
@@ -400,7 +571,12 @@ export function createTraffic(space, rng, { combat, events, judge }) {
       }
       case 'attack': {
         const target = ship.target
-        if (!target || target.dead || (target.isPlayer && !playerHere)) {
+        if (
+          !target ||
+          target.dead ||
+          target.stowed ||
+          (target.isPlayer && !playerHere)
+        ) {
           setMode(ship, 'travel')
           return false
         }
@@ -496,6 +672,7 @@ export function createTraffic(space, rng, { combat, events, judge }) {
         const s = ships[i]
         if (s.dead || updateShip(s, dt, ctx)) {
           ships.splice(i, 1)
+          if (s.wing) continue
           if (!s.dead && s.role !== 'pirate')
             pending.push({ at: time + rng.float(4, 14) })
           else if (s.dead && s.role !== 'pirate')
@@ -516,10 +693,27 @@ export function createTraffic(space, rng, { combat, events, judge }) {
       }
     },
     turnHostile,
+    wing: () => ships.filter((s) => s.wing && !s.dead),
+    // bring the wing in line with who's on the payroll (hired or dismissed while docked)
+    syncWing(list) {
+      for (let i = ships.length - 1; i >= 0; i--)
+        if (ships[i].wing && !list.includes(ships[i].record)) ships.splice(i, 1)
+      list.forEach((w, i) => {
+        const ship = ships.find((s) => s.record === w)
+        if (ship) ship.slot = i
+        else ships.push(makeWing(w, i))
+      })
+    },
+    // a wingman's shot landed: the victim may turn on them
+    wingHit(victim, wing) {
+      if (victim.wing) return
+      if (!(victim.mode === 'attack')) turnHostile(victim, 'attacked')
+      else if (rng.chance(0.35)) victim.target = wing
+    },
     // the player dumped cargo: whoever was demanding it is satisfied
     satisfied() {
       for (const s of ships) {
-        if (s.mode !== 'demand') continue
+        if (s.wing || s.mode !== 'demand') continue
         if (s.role === 'pirate') setMode(s, 'loot')
         else {
           setMode(s, 'travel')
@@ -541,6 +735,7 @@ export function createTraffic(space, rng, { combat, events, judge }) {
       let best = null
       let bestD = Infinity
       for (const s of ships) {
+        if (s.wing || s.stowed) continue
         const d = Math.hypot(s.x - player.x, s.y - player.y)
         if (d < bestD) {
           best = s

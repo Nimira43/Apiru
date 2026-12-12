@@ -90,6 +90,29 @@ export const HULLS = {
       [-14, 11, '#fff1c0'],
     ],
   },
+  // ʿApiru: the player's lines, in alliance green, with a beacon on the spine
+  apiru: {
+    points: [
+      [15, 0],
+      [-9, -11],
+      [-4, -4],
+      [-11, 0],
+      [-4, 4],
+      [-9, 11],
+    ],
+    details: [
+      [
+        [-4, -4],
+        [5, 0],
+        [-4, 4],
+      ],
+    ],
+    fill: 'rgba(47, 216, 160, 0.12)',
+    stroke: '#2fd8a0',
+    engines: [[-11, 0]],
+    flame: '#a6ffbf',
+    lights: [[-2, 0, '#33ff66']],
+  },
   // Raiders: jagged, mismatched plating, scavenged guns
   pirate: {
     points: [
