@@ -972,3 +972,53 @@ table.market .acts button {
 .docked .cell-target span {
   margin-left: 8px;
 }
+
+/* ---------- scrollbars: terminal green, not browser grey ---------- */
+
+/* Firefox (scoped, because newer Chrome ignores the styles below if these are set) */
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(51, 255, 102, 0.35) rgba(51, 255, 102, 0.03);
+  }
+}
+
+/* Chrome, Edge, Safari */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(51, 255, 102, 0.03);
+  border-left: 1px solid var(--hair);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(51, 255, 102, 0.22);
+  border: 1px solid rgba(51, 255, 102, 0.35);
+  border-radius: 0;
+  box-shadow: 0 0 6px rgba(51, 255, 102, 0.25);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(51, 255, 102, 0.4);
+  border-color: var(--green);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: var(--dim);
+}
+
+::-webkit-scrollbar-button,
+::-webkit-scrollbar-corner {
+  display: none;
+  background: transparent;
+}
+
+/* panels only ever scroll downwards */
+.docked,
+.chart-panel,
+.stories {
+  overflow-x: hidden;
+}
