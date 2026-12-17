@@ -112,8 +112,8 @@ export function createCombat({ particles }) {
 
       if (b.shooter === 'player') {
         for (const s of hooks.ships) {
-          if (s.dead || s.wing || s.stowed) continue // no friendly fire
-          if (near(s, SHIP_HIT_RADIUS)) {
+          if (s.dead || s.wing || s.ally || s.stowed) continue // no friendly fire
+          if (near(s, s.hitRadius ?? SHIP_HIT_RADIUS)) {
             b.life = 0
             hooks.onShipHit(s, b.damage, true)
             break
@@ -126,7 +126,7 @@ export function createCombat({ particles }) {
           hooks.onPlayerHit(b.damage, b.shooter)
         }
       } else if (b.target && !b.target.dead) {
-        if (near(b.target, SHIP_HIT_RADIUS)) {
+        if (near(b.target, b.target.hitRadius ?? SHIP_HIT_RADIUS)) {
           b.life = 0
           hooks.onShipHit(b.target, b.damage, false, b.shooter)
         }

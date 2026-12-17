@@ -24,6 +24,15 @@ function alertHtml(info) {
   if (info.scan) {
     return `<div class="alert warn">${FACTIONS[info.scan.faction].short.toUpperCase()} SCAN IN PROGRESS <span class="bar">${bar(info.scan.progress, 12)}</span> STAY IN RANGE</div>`
   }
+  const b = info.battle
+  if (b) {
+    if (b.waiting)
+      return `<div class="alert apiru-alert">${b.label} · AT THE STATION · ${formatDistance(b.distance)}</div>`
+    const fs = b.flagship
+      ? ` · ${b.flagship.name.toUpperCase()} <span class="bar">${bar(b.flagship.hull, 12)}</span>`
+      : ''
+    return `<div class="alert crit">${b.label} · WAVE ${b.wave}/${b.waves} · ${b.enemies} HOSTILE${b.enemies === 1 ? '' : 'S'} · ${b.allies} ALLIED${fs}</div>`
+  }
   if (info.threats)
     return `<div class="alert crit">UNDER ATTACK · ${info.threats} HOSTILE${info.threats > 1 ? 'S' : ''}</div>`
   return ''
@@ -39,7 +48,7 @@ export function createFlightHud(root, banner, alert) {
         info.cruise === 'on'
           ? Math.log(info.speed / CRUISE.min) /
             Math.log(CRUISE.max / CRUISE.min)
-          : info.speed / SHIP.maxSpeedFree
+          : info.speed / (SHIP.maxSpeedFree * (info.speedScale ?? 1))
       const hullCls = state.hull < 30 ? 'crit' : state.hull < 60 ? 'warn' : ''
       const fuelCls = state.fuel < 2 ? 'crit' : state.fuel < 4 ? 'warn' : ''
       const laserCls = info.overheated
@@ -57,6 +66,7 @@ export function createFlightHud(root, banner, alert) {
         ${row('LASER', `<span class="bar">${bar(info.laserTemp / 100)}</span> ${info.overheated ? 'OVERHEAT' : `${Math.round(info.laserTemp)}°`}`, laserCls)}
         ${row('FUEL', `<span class="bar">${bar(state.fuel / state.maxFuel)}</span> ${state.fuel.toFixed(1)} LY`, fuelCls)}
         ${row('CARGO', `${info.cargoUsed} / ${state.cargoCapacity} t`, info.contraband ? 'warn' : '')}
+        ${info.battle?.flagship ? row('FLAGSHIP', `<span class="bar shield">${bar(info.battle.flagship.shield)}</span> <span class="bar">${bar(info.battle.flagship.hull)}</span>`, 'crit') : ''}
         ${t ? row('TARGET', `${t.name} · ${formatDistance(t.distance)} · ${Math.round(Math.max(0, t.hull) * 100)}%`, t.hostile ? 'crit' : 'bright') : ''}
         ${row('NAV', info.nav ? info.nav.name : '—', 'bright')}
         ${row('RANGE', info.nav ? formatDistance(info.navDistance) : '—')}

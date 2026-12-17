@@ -61,6 +61,23 @@ export function createStatusPanel(root, { onSearch }) {
         ) +
         row('THE THRONES', stance.toUpperCase(), stanceCls) +
         row('RENOWN', tierName(state.renown).toUpperCase(), 'bright') +
+        (state.war
+          ? ['ashkur', 'nekhet']
+              .map((e) =>
+                state.war.fallen[e]
+                  ? row(
+                      `${FACTIONS[e].short.toUpperCase()} THRONE`,
+                      'FALLEN',
+                      'apiru',
+                    )
+                  : row(
+                      `${FACTIONS[e].short.toUpperCase()} THRONE`,
+                      `${Math.round(state.war.legit[e])}%${state.war.legit[e] <= 35 ? ' · VULNERABLE' : ''}`,
+                      state.war.legit[e] <= 35 ? 'warn' : '',
+                    ),
+              )
+              .join('')
+          : '') +
         (state.resistance
           ? row(
               'THE RISING',
@@ -200,13 +217,26 @@ function jobsAndNetwork(system, state) {
   const base = r?.base?.systemId === system.id ? r.base : null
   const safehouse = r?.safehouses[system.id]
   const backed = state.sim?.backed?.[system.id]
-  if (!jobs.length && !contacts.length && !free && !cell && !base && !backed)
+  const assault = state.war?.assaults.find((a) => a.targetId === system.id)
+  const storming = state.war?.storm && system.capital === state.war.storm.empire
+  if (
+    !jobs.length &&
+    !contacts.length &&
+    !free &&
+    !cell &&
+    !base &&
+    !backed &&
+    !assault &&
+    !storming
+  )
     return ''
   return `
     <div class="intel">
       ${system.owner === 'apiru' ? `<div class="apiru">FREE WORLD OF THE ALLIANCE${safehouse ? ' · SAFE HOUSE' : ''}</div>` : free ? '<div class="bright">ʿAPIRU-FRIENDLY WORLD</div>' : ''}
       ${cell ? `<div class="apiru">ʿAPIRU CELL ACTIVE · SINCE DAY ${cell.since}</div>` : ''}
       ${backed ? '<div class="warn">ʿAPIRU-BACKED RISING UNDER WAY</div>' : ''}
+      ${assault ? `<div class="crit">${FACTIONS[assault.empire].short.toUpperCase()} FLEET ${state.day < assault.arrive ? `ARRIVES DAY ${assault.arrive}` : `LAYING SIEGE UNTIL DAY ${assault.resolve}`}</div>` : ''}
+      ${storming ? '<div class="warn">YOUR FLEET WAITS HERE · LEAD THE ASSAULT</div>' : ''}
       ${base ? `<div class="apiru">${base.built ? 'THE HOLLOW · YOUR HIDDEN BASE' : 'HIDDEN BASE · UNDER CONSTRUCTION'}</div>` : ''}
       ${jobs.map((m) => `<div class="row"><span class="k warn">JOB</span><span class="v">${esc(m.title)} · ${m.deadline - state.day} DAYS</span></div>`).join('')}
       ${contacts.map((c) => `<div class="row"><span class="k">CONTACT</span><span class="v bright">${esc(c.name)} · ${roleLabel(c.role)}</span></div>`).join('')}

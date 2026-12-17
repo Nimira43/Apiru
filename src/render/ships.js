@@ -243,3 +243,296 @@ export function drawShip(
   }
   ctx.restore()
 }
+
+// ---------- phase 8: the war fleets and your new ships ----------
+
+Object.assign(HULLS, {
+  // Mule: a broad-beamed hauler with a cargo spine, in your green
+  playerMule: {
+    points: [
+      [14, 0],
+      [8, -7],
+      [-10, -10],
+      [-13, -5],
+      [-13, 5],
+      [-10, 10],
+      [8, 7],
+    ],
+    details: [
+      [
+        [6, -4],
+        [-9, -4],
+        [-9, 4],
+        [6, 4],
+      ],
+    ],
+    fill: 'rgba(51, 255, 102, 0.1)',
+    stroke: '#33ff66',
+    engines: [
+      [-13, -3],
+      [-13, 3],
+    ],
+    flame: '#9dffb4',
+    lights: [],
+  },
+  // Jackal: swept, aggressive, a scavenged Hegemony nose
+  playerJackal: {
+    points: [
+      [17, 0],
+      [3, -4],
+      [-6, -13],
+      [-11, -12],
+      [-7, -3],
+      [-12, 0],
+      [-7, 3],
+      [-11, 12],
+      [-6, 13],
+      [3, 4],
+    ],
+    details: [
+      [
+        [10, 0],
+        [-7, 0],
+      ],
+      [
+        [-6, -13],
+        [-2, -6],
+      ],
+      [
+        [-6, 13],
+        [-2, 6],
+      ],
+    ],
+    fill: 'rgba(51, 255, 102, 0.12)',
+    stroke: '#33ff66',
+    engines: [[-12, 0]],
+    flame: '#9dffb4',
+    lights: [],
+  },
+  // Hegemony Warhound: the patrol wedge, thickened and armoured
+  warhound: {
+    points: [
+      [18, 0],
+      [8, -7],
+      [-4, -9],
+      [-12, -14],
+      [-16, -7],
+      [-16, 7],
+      [-12, 14],
+      [-4, 9],
+      [8, 7],
+    ],
+    details: [
+      [
+        [8, -7],
+        [0, 0],
+        [8, 7],
+      ],
+      [
+        [-4, -9],
+        [-9, 0],
+        [-4, 9],
+      ],
+    ],
+    fill: '#17191d',
+    stroke: '#9aa0a8',
+    engines: [
+      [-16, -4],
+      [-16, 0],
+      [-16, 4],
+    ],
+    flame: '#ff7a3a',
+    lights: [
+      [12, -3, '#ff3b2a'],
+      [12, 3, '#ff3b2a'],
+      [-12, -12, '#ff3b2a'],
+      [-12, 12, '#ff3b2a'],
+    ],
+  },
+  // Temple Reliquary: a gilded battle cutter with spread wings
+  reliquary: {
+    points: [
+      [20, 0],
+      [10, -5],
+      [-2, -6],
+      [-8, -15],
+      [-14, -14],
+      [-12, -4],
+      [-17, 0],
+      [-12, 4],
+      [-14, 14],
+      [-8, 15],
+      [-2, 6],
+      [10, 5],
+    ],
+    details: [
+      [
+        [16, 0],
+        [-12, 0],
+      ],
+      [
+        [-8, -15],
+        [-6, -6],
+      ],
+      [
+        [-8, 15],
+        [-6, 6],
+      ],
+    ],
+    detailStroke: '#4f7fd0',
+    fill: 'rgba(236, 228, 206, 0.88)',
+    stroke: '#e0b85a',
+    engines: [[-17, 0]],
+    flame: '#cfe3ff',
+    lights: [
+      [-14, -14, '#fff1c0'],
+      [-14, 14, '#fff1c0'],
+      [14, 0, '#4f7fd0'],
+    ],
+  },
+  // ʿApiru frigate: twin hulls joined by a bridge, alliance teal
+  frigate: {
+    points: [
+      [16, -4],
+      [16, 4],
+      [6, 4],
+      [4, 9],
+      [-12, 11],
+      [-14, 6],
+      [-8, 2],
+      [-8, -2],
+      [-14, -6],
+      [-12, -11],
+      [4, -9],
+      [6, -4],
+    ],
+    details: [
+      [
+        [4, -9],
+        [4, 9],
+      ],
+      [
+        [-12, -8],
+        [-2, -8],
+      ],
+      [
+        [-12, 8],
+        [-2, 8],
+      ],
+    ],
+    fill: 'rgba(47, 216, 160, 0.14)',
+    stroke: '#2fd8a0',
+    engines: [
+      [-14, -8],
+      [-14, 8],
+    ],
+    flame: '#a6ffbf',
+    lights: [
+      [10, 0, '#33ff66'],
+      [-4, -9, '#33ff66'],
+      [-4, 9, '#33ff66'],
+    ],
+  },
+  // The Iron Labarna: a dreadnought slab, bow to stern in black iron
+  flagshipAshkur: {
+    points: [
+      [18, 0],
+      [12, -5],
+      [6, -5],
+      [4, -9],
+      [-8, -10],
+      [-12, -7],
+      [-16, -7],
+      [-16, 7],
+      [-12, 7],
+      [-8, 10],
+      [4, 9],
+      [6, 5],
+      [12, 5],
+    ],
+    details: [
+      [
+        [12, -5],
+        [12, 5],
+      ],
+      [
+        [4, -9],
+        [4, 9],
+      ],
+      [
+        [-8, -10],
+        [-8, 10],
+      ],
+      [
+        [10, 0],
+        [-14, 0],
+      ],
+    ],
+    fill: '#14161a',
+    stroke: '#a4aab2',
+    engines: [
+      [-16, -5],
+      [-16, -2],
+      [-16, 2],
+      [-16, 5],
+    ],
+    flame: '#ff7a3a',
+    lights: [
+      [15, -2, '#ff3b2a'],
+      [15, 2, '#ff3b2a'],
+      [-4, -9, '#ff3b2a'],
+      [-4, 9, '#ff3b2a'],
+      [-12, 0, '#ffb000'],
+    ],
+  },
+  // The Eye of Nekhet: a white-and-gold cathedral with the lapis eye at its heart
+  flagshipNekhet: {
+    points: [
+      [20, 0],
+      [12, -4],
+      [6, -4],
+      [2, -11],
+      [-6, -12],
+      [-8, -6],
+      [-14, -9],
+      [-17, -3],
+      [-17, 3],
+      [-14, 9],
+      [-8, 6],
+      [-6, 12],
+      [2, 11],
+      [6, 4],
+      [12, 4],
+    ],
+    details: [
+      [
+        [16, 0],
+        [-15, 0],
+      ],
+      [
+        [2, -11],
+        [-1, 0],
+        [2, 11],
+      ],
+      [
+        [-6, -12],
+        [-6, 12],
+      ],
+    ],
+    detailStroke: '#4f7fd0',
+    fill: 'rgba(236, 228, 206, 0.9)',
+    stroke: '#e6be5e',
+    engines: [
+      [-17, -2],
+      [-17, 2],
+    ],
+    flame: '#cfe3ff',
+    lights: [
+      [4, 0, '#4f7fd0'],
+      [-6, -12, '#fff1c0'],
+      [-6, 12, '#fff1c0'],
+      [-14, -9, '#fff1c0'],
+      [-14, 9, '#fff1c0'],
+    ],
+  },
+})

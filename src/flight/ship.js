@@ -60,12 +60,19 @@ export function updatePlayer(p, input, dt, env) {
     p.vy = Math.sin(p.angle) * p.cruiseSpeed
     p.thrust = 1
   } else {
-    p.angle += turn * SHIP.turnRate * dt
-    const accel = throttle > 0 ? SHIP.thrust : throttle < 0 ? -SHIP.reverse : 0
+    // the hull you fly scales the base flight model
+    const k = p.stats ?? { thrust: 1, turn: 1, speed: 1 }
+    p.angle += turn * SHIP.turnRate * k.turn * dt
+    const accel =
+      throttle > 0
+        ? SHIP.thrust * k.thrust
+        : throttle < 0
+          ? -SHIP.reverse * k.thrust
+          : 0
     const rx = -fy
     const ry = fx
-    p.vx += (fx * accel + rx * strafe * SHIP.strafe) * dt
-    p.vy += (fy * accel + ry * strafe * SHIP.strafe) * dt
+    p.vx += (fx * accel + rx * strafe * SHIP.strafe * k.thrust) * dt
+    p.vy += (fy * accel + ry * strafe * SHIP.strafe * k.thrust) * dt
 
     if (p.assist) {
       // split velocity into forward and sideways, damp what you didn't ask for
@@ -75,9 +82,9 @@ export function updatePlayer(p, input, dt, env) {
       if (!throttle) fwd -= fwd * Math.min(1, SHIP.brake * dt)
       p.vx = fx * fwd + rx * side
       p.vy = fy * fwd + ry * side
-      capSpeed(p, SHIP.maxSpeed)
+      capSpeed(p, SHIP.maxSpeed * k.speed)
     } else {
-      capSpeed(p, SHIP.maxSpeedFree)
+      capSpeed(p, SHIP.maxSpeedFree * k.speed)
     }
     p.thrust = throttle > 0 ? 1 : Math.abs(strafe) * 0.4
   }

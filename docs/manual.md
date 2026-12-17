@@ -567,17 +567,76 @@ Then **The Hollow** comes online: a dockable ʿApiru station where nobody would 
 
 Keep your heat down. A base that the empires are hunting for can be **found and raided**. If that happens the vault is lost, the systems are wrecked, and you'll need another 10 t of electronics to bring it back.
 
-### The road ahead
+---
 
-Free worlds, cells, a hidden base. The thrones will notice. When they do, they'll come in force, and the alliance will have to fight for every world it holds. The war ends one way or the other: with the ʿApiru broken, or **both thrones toppled**.
+## 14. The war
+
+Free worlds, cells and a hidden base: the thrones notice. Now they come for you, and the war ends one way or the other.
+
+### Legitimacy
+
+Every throne rests on **legitimacy**: the belief, or the fear, that it cannot fall. It starts near 100%. You can see it on the map's status panel and in the war section of **The Rising** (I).
+
+- A world the ʿApiru **liberate** costs its throne 6%.
+- A **siege you break** costs 5%.
+- Worlds that break away on their own, or are lost to the other throne, chip away at it too.
+- Crushing one of your risings, retaking a free world, or beating off an attack on its capital wins some back. Left alone, a throne slowly recovers.
+
+A throne below 70% starts to rot. Unrest rises on every world it rules, more risings break out, and its losses feed one another. Free worlds also stir up the imperial worlds next door to them.
+
+### Wrath and counter-offensives
+
+Each throne also keeps a tally of **wrath** against the ʿApiru. Liberations, risings, worlds joining the alliance and your own heat all feed it. When wrath gets high enough, the throne cracks down. If it keeps climbing, the throne declares **war on the ʿApiru**. A crackdown means an attack every month or so; open war means one every two to three weeks.
+
+An attack comes in three steps:
+
+1. **Muster:** the news and your comms report a fleet gathering against an alliance world, with its strength and the day it arrives. A red ring marks the target on the map.
+2. **Siege:** the fleet arrives and holds the world for two days.
+3. **Outcome:** the fleet's strength is weighed against the world's **defence**. If the fleet wins, the world falls back under the throne, and any safe house and posted frigates go with it.
+
+**Fly in and fight.** Any time during the siege, jump to the world and the battle is waiting at the station. Every warship you kill takes its share out of the fleet's strength. Destroy them all and the siege is broken on the spot. The world's militia cutters and any frigates posted there fight beside you, and so does your wing.
+
+### Defence
+
+On any alliance world, **fortify** it (**D** on The Rising screen) for 5 followers and 200 CR, up to 100 defence. Every frigate posted there adds 25 more, and a stable world defends itself better.
+
+### The fleet
+
+At **The Hollow**, build **frigates** (**B**): 800 CR plus 10 t alloys, 5 t machinery and 5 t weapons, taken from your hold first and then the vault. The alliance can crew up to twelve.
+
+- **G** posts a frigate from the reserve to the alliance world you're docked at.
+- **U** recalls one to the reserve.
+- Frigates in reserve form the strike group for the final assault.
+
+### Storming a throne
+
+When a throne's legitimacy falls to **35%**, it is **vulnerable**. Its capital pulses amber on the map and the news can't hide it any more. With **3 or more frigates in reserve**, go to any Haven and press **X** to send the fleet. Then jump to the capital yourself and lead the assault:
+
+- Three waves of warships come out to meet you, each one bigger than the last.
+- With the last wave comes the throne's **flagship**: the Hegemony's **Iron Labarna** or the Temple's **Eye of Nekhet**. It's slow and vast and covered in turrets, with a shield that recovers if you give it time. Its shield and hull bars are on your flight panel.
+- Kill the flagship and break the fleet, and **the throne falls**. Its capital raises the ʿApiru banner, the rest of its empire breaks into free worlds that remember who freed them, and the surviving throne turns all its wrath on you.
+
+If you die in the assault, the frigates are lost and the throne steadies. If you jump out, the frigates still flying come home with you.
+
+### The end
+
+When **both thrones have fallen**, the war is over. How the ʿApiru remember it depends on how you fought it: merciful, hard or ruthless. After that, the stars are yours to keep flying.
+
+### New ships
+
+High-tech shipyards (in **Outfitting**) sell two new hulls. Your current ship is part-exchanged at 60% of its value. Your fittings move across with you, and cargo racks add 15 t to any hull.
+
+- **Mule** (tech 6): a 44 t hold, tougher plating and a bigger shield, but slow to turn and slow to accelerate.
+- **Jackal** (tech 8): a gunship built from Hegemony scrap. It's faster, with 25% harder-hitting lasers, a much stronger shield and tougher plating, but only a 12 t hold.
 
 ---
 
-## 14. Know your skies
+## 15. Know your skies
 
 - **The Hegemony of Ashkur** (rust): masked, oath-bound and relentless. Their ships are dark armoured wedges with two red lights at the bow, like eyes. When you see the eyes, check your hold.
 - **The Throne of Nekhet** (lapis): white and gold, courteous and faithful. Their ships are long white cutters trimmed in gold. Behind the courtesy are the Weighers.
 - **Independents** (grey-green): traders, drifters and worse, in boxy, patched hulls. Most mean you no harm.
+- **Warhounds and Reliquaries:** the thrones' heavy warships. They only appear when they come for you.
 - **The ʿApiru** (teal green): your people. Lean arrowheads like yours, with a green light on the spine. The ones with names under them are your wing.
 - **The March:** the contested band between the two empires, where both send patrols and neither rules. It's home.
 
@@ -596,6 +655,7 @@ For the full history, see `factions.md` and `governments.md`.
 | Docked   | I · V                         | The Rising · vault                                          |
 | Rising   | J · S · F · 1–5               | Join the alliance · safe house · plant cell · call a rising |
 | Rising   | H · Y · P                     | Hire wingman · wing orders · survey a base                  |
+| Rising   | D · B · G · U · X             | Fortify · build frigate · post · recall · storm a throne    |
 | Vault    | ↑↓ · S · T · Shift            | Select · store · take · ×10                                 |
 | Market   | ↑↓ · B · S · X · Shift        | Select · buy · sell · sell all · ×10                        |
 | Flight   | W/S · A/D · Q/E               | Thrust · turn · strafe                                      |

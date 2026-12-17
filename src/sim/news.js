@@ -245,6 +245,46 @@ Object.assign(TEMPLATES, {
     [owner]: `ʿAPIRU AGITATORS INCITE VIOLENCE AT ${up(name)}.`,
     independent: `${name} has risen, and this time the ʿApiru are with them.`,
   }),
+  muster: ({ name, owner }) => ({
+    [owner]:
+      owner === 'ashkur'
+        ? `THE GENERAL STAFF ORDERS THE RECOVERY OF ${up(name)}. THE BANDIT NEST WILL BE CLEANSED.`
+        : `A HOLY FLEET SAILS FOR ${up(name)} TO RETURN ITS LOST SOULS TO THE SCALES.`,
+    independent: `A ${owner === 'ashkur' ? 'Hegemony' : 'Temple'} fleet is gathering. Word is it's bound for ${name}.`,
+  }),
+  assaultRepelled: ({ name, owner }) => ({
+    [owner]:
+      owner === 'ashkur'
+        ? `OPERATIONS AT ${up(name)} CONCLUDED. THE FLEET RETURNS TO REFIT.`
+        : `THE FAITHFUL WITHDRAW FROM ${up(name)} TO PRAY FOR STRENGTH.`,
+    independent: `${name} held! The ${owner === 'ashkur' ? 'Hegemony' : 'Temple'} fleet was sent home in pieces.`,
+  }),
+  retaken: ({ name, owner }) => ({
+    [owner]: `${up(name)} RESTORED TO ${owner === 'ashkur' ? 'HEGEMONY ORDER' : 'THE THRONE OF NEKHET'}. THE BANDITS ARE BROKEN.`,
+    independent: `${name} has fallen. The ${owner === 'ashkur' ? 'Hegemony' : 'Temple'} is back, and it is angry.`,
+  }),
+  throneTotters: ({ name, owner }) => ({
+    [owner]:
+      owner === 'ashkur'
+        ? 'THE GENERAL STAFF DENIES ALL RUMOURS OF UNREST. THE HEGEMONY IS ETERNAL.'
+        : 'THE THRONE REMINDS THE FAITHFUL THAT DOUBT IS A SIN BEYOND ABSOLUTION.',
+    independent: `They say ${name} is half-empty, its garrisons gone to fight fires everywhere. The throne is weak. Now's the time.`,
+  }),
+  stormFailed: ({ owner }) => ({
+    [owner]:
+      owner === 'ashkur'
+        ? 'ʿAPIRU ATTACK ON THE CAPITAL ANNIHILATED. THE IRON LABARNA STANDS.'
+        : 'THE HERETICS DASHED THEMSELVES UPON THE EYE OF NEKHET. GLORY TO THE THRONE.',
+    independent:
+      'The ʿApiru went for the throne and came back short. Not everyone came back.',
+  }),
+  throneFalls: ({ name, owner }) => ({
+    [owner]: owner === 'ashkur' ? '…' : '…',
+    independent:
+      owner === 'ashkur'
+        ? `THE HEGEMONY HAS FALLEN. The Iron Labarna burns over ${name}, and the ʿApiru banner flies over the General Staff.`
+        : `THE THRONE OF NEKHET HAS FALLEN. The Eye is blind, the Weighers have fled, and ${name} is free.`,
+  }),
   joined: ({ name }) => ({
     ashkur: `${up(name)} DECLARES FOR THE ʿAPIRU BANDITS. A MISTAKE IT WILL REGRET.`,
     nekhet: `${up(name)} EMBRACES THE ʿAPIRU HERESY.`,

@@ -129,7 +129,16 @@ function tick(galaxy, sim, day, seed) {
   const systems = galaxy.systems
   const inhabited = systems.filter((s) => s.inhabited)
 
+  // the war layer (game/war.js) reads today's events after the tick
+  sim.lastEvents = []
+  const fallen = (e) => Boolean(sim.fallen?.[e])
   const report = (type, data = {}, importance = 1) => {
+    sim.lastEvents.push({
+      type,
+      id: data.id,
+      owner: data.owner,
+      defender: data.defender,
+    })
     for (const st of stories(type, { day, ...data }))
       news.push({ day, ...st, systemId: data.id ?? null, importance })
   }
@@ -149,7 +158,11 @@ function tick(galaxy, sim, day, seed) {
   if (calm && sim.pressure > 0 && rng.chance(sim.pressure / 1500))
     sim.stanceUntil = day
 
-  if (day >= sim.stanceUntil) {
+  // once a throne has fallen, there is no one left for the other to war with
+  if (EMPIRES.some(fallen)) {
+    sim.stance = 'peace'
+    sim.stanceUntil = day + 9999
+  } else if (day >= sim.stanceUntil) {
     sim.stance = NEXT[sim.stance]
     const [lo, hi] = TUNING.stance[sim.stance]
     let length = rng.int(lo, hi)
@@ -161,6 +174,7 @@ function tick(galaxy, sim, day, seed) {
 
   // --- imperial income: worlds pay into the war chest ---
   for (const e of EMPIRES) {
+    if (fallen(e)) continue
     let income = 0
     for (const s of inhabited)
       if (s.owner === e)
@@ -279,6 +293,7 @@ function tick(galaxy, sim, day, seed) {
   // --- war along the border ---
   if (sim.stance === 'war') {
     for (const attacker of EMPIRES) {
+      if (fallen(attacker) || fallen(other(attacker))) continue
       const fury = 1 + (sim.pressure ?? 0) / 100
       if (
         !rng.chance(TUNING.attackChance * fury) ||
@@ -364,6 +379,7 @@ function tick(galaxy, sim, day, seed) {
   // --- in war and tension, both thrones grab what they can in the March ---
   if (sim.stance === 'war' || sim.stance === 'tension') {
     for (const empire of EMPIRES) {
+      if (fallen(empire)) continue
       if (!rng.chance(TUNING.seizeChance) || sim.reserves[empire] < 40) continue
       const { dist } = reachable(empire)
       const options = inhabited.filter(
@@ -389,7 +405,11 @@ function tick(galaxy, sim, day, seed) {
   }
 
   // --- Ashkur annexes weak independent neighbours ---
-  if (sim.stance !== 'war' && rng.chance(TUNING.annexChance)) {
+  if (
+    !fallen('ashkur') &&
+    sim.stance !== 'war' &&
+    rng.chance(TUNING.annexChance)
+  ) {
     const target = weakNeighbour(
       'ashkur',
       (s) => s.stability < 50 && !s.capital,
@@ -407,7 +427,11 @@ function tick(galaxy, sim, day, seed) {
   }
 
   // --- Nekhet preaches a crusade against a Theocracy on its borders ---
-  if (sim.stance !== 'war' && rng.chance(TUNING.crusadeChance)) {
+  if (
+    !fallen('nekhet') &&
+    sim.stance !== 'war' &&
+    rng.chance(TUNING.crusadeChance)
+  ) {
     const target = weakNeighbour(
       'nekhet',
       (s) => s.government === 'Theocracy' && !hasCondition(s, 'crusade'),
@@ -419,7 +443,7 @@ function tick(galaxy, sim, day, seed) {
   }
 
   // --- the Weighers come to restless provinces ---
-  if (rng.chance(TUNING.purgeChance)) {
+  if (!fallen('nekhet') && rng.chance(TUNING.purgeChance)) {
     const restless = inhabited.filter(
       (s) => s.owner === 'nekhet' && s.unrest > 35 && !hasCondition(s, 'purge'),
     )

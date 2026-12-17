@@ -92,7 +92,18 @@ The player's manual is `docs/manual.md` (The March Pilot's Handbook). Lore lives
 - New news stories: joined, liberated, uprisings, cells lost, base raided
 - Map: alliance territory in teal, with cell (✕) and base (◇) markers on every layer
 
-Next, phase 8: the thrones strike back with counter-offensives and fleets, and the war ends with both thrones toppled.
+## Phase 8: the war
+
+- Every throne has **legitimacy**. Liberations and broken sieges bleed it, and a weak throne breeds unrest across its empire. Free worlds spread unrest to the imperial worlds next door.
+- **Wrath** drives counter-offensives. A fleet musters against an alliance world, gives four days' warning, holds the world for two, then the outcome is weighed. Fly in and fight: each kill weakens the fleet, and wiping it out breaks the siege.
+- Defence: fortify alliance worlds and post frigates there. Militia cutters and posted frigates fight beside you.
+- Frigates are built at The Hollow from credits, alloys, machinery and weapons.
+- At 35% legitimacy a throne is vulnerable. Send three or more frigates, jump to the capital, and fight three waves plus the flagship (the Iron Labarna or the Eye of Nekhet).
+- When the flagship dies, the throne falls: its capital joins the alliance and its empire breaks into friendly free worlds.
+- When both thrones have fallen there is an ending, with three epilogues set by your conscience. You can keep flying afterwards.
+- Shipyard: the Mule hauler and the Jackal gunship, with part-exchange.
+- New hulls: Warhound, Reliquary, ʿApiru frigate, two flagships, Mule and Jackal.
+- Map: red rings for incoming fleets and amber rings for vulnerable thrones. The status panel shows each throne's legitimacy.
 
 ## Keys
 
@@ -129,7 +140,7 @@ Next, phase 8: the thrones strike back with counter-offensives and fleets, and t
 | R     | Refuel                                                   |
 | H     | Repair                                                   |
 | A     | Absolution writ (Nekheti stations)                       |
-| I     | The Rising: alliance, cells, risings, wing, base         |
+| I     | The Rising: alliance, cells, risings, wing, base, war    |
 | V     | Vault (at safe houses and the base)                      |
 | M / C | Galaxy map / system chart                                |
 

@@ -266,8 +266,12 @@ export function createTraffic(
     let best = null
     let bestD = 4500
     for (const s of ships) {
-      if (s.dead || s.wing || s.mode !== 'attack') continue
-      if (!(s.target?.isPlayer || s.target?.wing)) continue
+      if (s.dead || s.wing || s.ally) continue
+      const hostile =
+        s.battle === 'enemy' ||
+        (s.mode === 'attack' &&
+          (s.target?.isPlayer || s.target?.wing || s.target?.ally))
+      if (!hostile) continue
       const d =
         Math.hypot(s.x - ship.x, s.y - ship.y) * (s.target === ship ? 0.6 : 1)
       if (d < bestD && Math.hypot(s.x - p.x, s.y - p.y) < 7000) {
@@ -342,6 +346,179 @@ export function createTraffic(
       const diff = wrapAngle(p.angle - ship.angle)
       ship.angle += clamp(diff, -ship.turn * dt, ship.turn * dt)
     }
+    return false
+  }
+
+  // ---------- battles: sieges and the storming of thrones ----------
+
+  // spec: an entry from WARSHIPS. side: 'enemy' | 'ally'
+  function spawnBattleShip(spec, pose, side, tag) {
+    const ship = {
+      faction: spec.faction,
+      role: 'patrol',
+      battle: side,
+      ally: side === 'ally',
+      tag,
+      flagship: Boolean(spec.flagship),
+      shape: spec.shape,
+      name: spec.name,
+      scale: spec.scale ?? 1,
+      hitRadius: spec.hitRadius,
+      turrets: spec.turrets,
+      turretRange: spec.turretRange,
+      x: pose.x,
+      y: pose.y,
+      vx: 0,
+      vy: 0,
+      angle: pose.angle,
+      speed: 0,
+      maxSpeed: rng.float(spec.speed[0], spec.speed[1]),
+      turn: spec.turn,
+      weapon: { ...spec.weapon },
+      cooldown: rng.float(0, 1),
+      maxHull: spec.hull,
+      hull: spec.hull,
+      maxShield: spec.shield,
+      shield: spec.shield,
+      lastHit: 99,
+      thrust: 0,
+      mode: 'attack',
+      target: null,
+      timer: 0,
+      strafe: rng.chance(0.5) ? 1 : -1,
+      anchor: pose.anchor ?? { x: pose.x, y: pose.y },
+    }
+    ships.push(ship)
+    return ship
+  }
+
+  const alive = (s) => s && !s.dead && !s.stowed && ships.includes(s)
+
+  function pickBattleTarget(ship, ctx) {
+    const p = ctx.player
+    let best = null
+    let bestD = Infinity
+    const consider = (t, weight = 1) => {
+      const d = Math.hypot(t.x - ship.x, t.y - ship.y) * weight
+      if (d < bestD) {
+        best = t
+        bestD = d
+      }
+    }
+    if (ship.battle === 'enemy') {
+      if (ctx.playerActive) consider(p, 0.7) // you're the one they want
+      for (const s of ships)
+        if (!s.dead && !s.stowed && (s.ally || s.wing)) consider(s)
+    } else {
+      for (const s of ships)
+        if (!s.dead && s.battle === 'enemy') consider(s, s.flagship ? 1.4 : 1)
+    }
+    return best
+  }
+
+  function updateBattle(ship, dt, ctx) {
+    ship.lastHit += dt
+    if (ship.lastHit > 4)
+      ship.shield = Math.min(
+        ship.maxShield,
+        ship.shield + (ship.flagship ? 14 : 5) * dt,
+      )
+    if (ship.flagship) return updateFlagship(ship, dt, ctx)
+
+    const t = ship.target
+    const valid =
+      t && (t.isPlayer ? ctx.playerActive && t.alive !== false : alive(t))
+    if (!valid || rng.chance(dt * 0.15))
+      ship.target = pickBattleTarget(ship, ctx)
+    if (ship.target) {
+      ship.mode = 'attack'
+      fight(ship, ship.target, dt)
+    } else if (ship.ally && ctx.playerActive) {
+      // nothing left to shoot: close up on you
+      const p = ctx.player
+      ship.mode = 'escort'
+      steer(
+        ship,
+        p.x - Math.cos(p.angle) * 260,
+        p.y - Math.sin(p.angle) * 260,
+        dt,
+        Math.hypot(p.vx, p.vy),
+        ship.maxSpeed,
+      )
+    } else {
+      ship.speed = Math.max(0, ship.speed - 120 * dt)
+      move(ship, dt)
+    }
+    return false
+  }
+
+  // Flagships lumber about their capital and fight with turrets, not passes
+  function updateFlagship(ship, dt, ctx) {
+    const p = ctx.player
+    const goal =
+      ctx.playerActive &&
+      Math.hypot(p.x - ship.anchor.x, p.y - ship.anchor.y) < 4000
+        ? p
+        : ship.anchor
+    const want = Math.atan2(goal.y - ship.y, goal.x - ship.x)
+    ship.angle += clamp(
+      wrapAngle(want - ship.angle),
+      -ship.turn * dt,
+      ship.turn * dt,
+    )
+    const d = Math.hypot(goal.x - ship.x, goal.y - ship.y)
+    ship.thrust = d > 500 ? 1 : 0
+    ship.speed += clamp(
+      (d > 500 ? ship.maxSpeed : 0) - ship.speed,
+      -40 * dt,
+      30 * dt,
+    )
+    move(ship, dt)
+
+    ship.cooldown -= dt
+    if (ship.cooldown > 0) return false
+    // every turret picks the nearest enemy in range
+    const foes = []
+    if (ctx.playerActive) foes.push(p)
+    for (const s of ships)
+      if (!s.dead && !s.stowed && (s.ally || s.wing)) foes.push(s)
+    const c = Math.cos(ship.angle)
+    const s = Math.sin(ship.angle)
+    let fired = false
+    for (const [tx, ty] of ship.turrets) {
+      const x = ship.x + c * tx - s * ty
+      const y = ship.y + s * tx + c * ty
+      let foe = null
+      let best = ship.turretRange
+      for (const f of foes) {
+        const fd = Math.hypot(f.x - x, f.y - y)
+        if (fd < best) {
+          foe = f
+          best = fd
+        }
+      }
+      if (!foe || rng.chance(0.35)) continue
+      const lead = best / ship.weapon.speed
+      const angle = Math.atan2(
+        foe.y + (foe.vy ?? 0) * lead - y,
+        foe.x + (foe.vx ?? 0) * lead - x,
+      )
+      combat.fire(
+        ship,
+        {
+          x,
+          y,
+          angle: angle + rng.float(-0.06, 0.06),
+          vx: ship.vx,
+          vy: ship.vy,
+        },
+        ship.weapon,
+        ship.faction,
+        foe.isPlayer ? 'player' : foe,
+      )
+      fired = true
+    }
+    ship.cooldown = fired ? ship.weapon.cooldown * rng.float(0.8, 1.2) : 0.2
     return false
   }
 
@@ -462,6 +639,7 @@ export function createTraffic(
 
   function updateShip(ship, dt, ctx) {
     if (ship.wing) return updateWing(ship, dt, ctx)
+    if (ship.battle) return updateBattle(ship, dt, ctx)
     ship.lastHit += dt
     if (ship.lastHit > 4)
       ship.shield = Math.min(ship.maxShield, ship.shield + 3 * dt)
@@ -694,6 +872,8 @@ export function createTraffic(
     },
     turnHostile,
     wing: () => ships.filter((s) => s.wing && !s.dead),
+    spawnBattleShip,
+    battleShips: (side) => ships.filter((s) => !s.dead && s.battle === side),
     // bring the wing in line with who's on the payroll (hired or dismissed while docked)
     syncWing(list) {
       for (let i = ships.length - 1; i >= 0; i--)
@@ -706,7 +886,11 @@ export function createTraffic(
     },
     // a wingman's shot landed: the victim may turn on them
     wingHit(victim, wing) {
-      if (victim.wing) return
+      if (victim.wing || victim.ally) return
+      if (victim.battle) {
+        if (!victim.flagship && rng.chance(0.3)) victim.target = wing
+        return
+      }
       if (!(victim.mode === 'attack')) turnHostile(victim, 'attacked')
       else if (rng.chance(0.35)) victim.target = wing
     },
@@ -735,8 +919,11 @@ export function createTraffic(
       let best = null
       let bestD = Infinity
       for (const s of ships) {
-        if (s.wing || s.stowed) continue
-        const d = Math.hypot(s.x - player.x, s.y - player.y)
+        if (s.wing || s.ally || s.stowed) continue
+        // in a battle, the enemy comes first
+        const d =
+          Math.hypot(s.x - player.x, s.y - player.y) *
+          (s.battle === 'enemy' ? 0.5 : 1)
         if (d < bestD) {
           best = s
           bestD = d

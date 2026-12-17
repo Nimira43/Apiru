@@ -1,13 +1,15 @@
+import { cargoCapacityFor, RACK_BONUS } from './hulls.js'
+
 // Ship upgrades. minTech: the lowest tech level that sells it.
 export const OUTFITTING = [
   {
     id: 'cargoRacks',
     name: 'Cargo Racks',
-    desc: 'Extra bulkhead racking. Hold 20 → 35 tonnes.',
+    desc: `Extra bulkhead racking. +${RACK_BONUS} tonnes of hold on any hull.`,
     price: 400,
     minTech: 4,
     apply: (state) => {
-      state.cargoCapacity = 35
+      state.cargoCapacity = cargoCapacityFor(state)
     },
   },
   {

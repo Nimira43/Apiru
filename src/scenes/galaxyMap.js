@@ -269,6 +269,29 @@ export function createGalaxyMap({ canvas, galaxy, state, onSelect, onHover }) {
       ctx.stroke()
     }
     ctx.globalAlpha = 1
+    // counter-offensives: a red ring closing on the target
+    const war = state.war
+    for (const a of war?.assaults ?? []) {
+      const s = systems[a.targetId]
+      const pulse = (t * 0.8) % 1
+      ctx.strokeStyle = '#ff4a3d'
+      ctx.globalAlpha = 1 - pulse
+      ctx.beginPath()
+      ctx.arc(sx(s.x), sy(s.y), 8 + (1 - pulse) * 16, 0, Math.PI * 2)
+      ctx.stroke()
+    }
+    // thrones that can be stormed
+    for (const e of ['ashkur', 'nekhet']) {
+      if (!war || war.fallen[e] || war.legit[e] > 35) continue
+      const s = systems.find((x) => x.capital === e)
+      ctx.strokeStyle = '#ffb000'
+      ctx.globalAlpha = 0.6 + Math.sin(t * 4) * 0.4
+      ctx.beginPath()
+      ctx.arc(sx(s.x), sy(s.y), 14, 0, Math.PI * 2)
+      ctx.stroke()
+    }
+    ctx.globalAlpha = 1
+    ctx.strokeStyle = '#2fd8a0'
     if (r.base) {
       const s = systems[r.base.systemId]
       const x = sx(s.x)

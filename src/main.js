@@ -77,13 +77,38 @@ import {
   deliverToBase,
   isHaven,
   hasVault,
+  isBaseSystem,
 } from './game/resistance.js'
+import {
+  initWar,
+  warDay,
+  battlePlan,
+  siegeKill,
+  breakSiege,
+  throneFalls,
+  stormLost,
+  startStorm,
+  stormProblem,
+  fortify,
+  fortifyProblem,
+  buildFrigate,
+  frigateProblem,
+  postFrigate,
+  recallFrigate,
+  onUprising,
+  onJoin,
+  epilogue,
+  capitalOf,
+  applyFallen,
+} from './game/war.js'
+import { PLAYER_HULLS, buyHull, cargoCapacityFor } from './data/hulls.js'
 import {
   addHeat,
   addRenown,
   coolHeat,
   isWanted,
   isRuthless,
+  conscienceLabel,
   tierIndex,
 } from './game/renown.js'
 import {
@@ -101,7 +126,7 @@ const HINTS = {
   docked:
     'L launch · T market · O outfitting · N news · B jobs · I the rising · V vault · W wait · R refuel · H repair · M map · C chart',
   resistance:
-    'J join · S safe house · F plant cell · 1–5 call a rising · H hire wingman · Y orders · P survey base · ESC back',
+    'J join · S safe house · F cell · 1–5 rising · H wingman · Y orders · P base · D fortify · B build frigate · G post · U recall · X storm a throne · ESC back',
   vault: '↑/↓ select · S store · T take · SHIFT ×10 · ESC back',
   news: '1–3 choose source · ESC back',
   board: '1–7 accept a job · click ABANDON to drop one · ESC back',
@@ -131,10 +156,16 @@ async function boot() {
     else startSim(galaxy, state) // a save from before the living galaxy
     if (!saved.missions) rememberOldDeeds(galaxy, state) // a save from before phase 5
     initResistance(state)
+    initWar(state)
+    applyFallen(galaxy, state)
+    state.shipHull ??= 'sparrow'
+    state.cargoCapacity = cargoCapacityFor(state)
   } else {
     galaxy = createGalaxy(seedFromUrl() ?? randomSeed())
     state = createState(galaxy)
     initResistance(state)
+    initWar(state)
+    state.shipHull = 'sparrow'
     startSim(galaxy, state)
     save({ ...state, sim: serialiseSim(galaxy, state.sim) })
   }
@@ -186,6 +217,7 @@ function startGame(galaxy, state, resumed) {
     input,
     events,
     // what a patrol's scan finds
+    battlePlan: (system) => battlePlan(galaxy, state, system),
     judge: (faction) => ({
       wanted: isWanted(state, faction),
       contraband:
@@ -260,6 +292,12 @@ function startGame(galaxy, state, resumed) {
     order: () => cycleWingOrder(),
     base: (id) => doBase(id),
     store: (id, n) => doVault(id, n, 'store'),
+    fortify: () => doFortify(),
+    frigate: () => doFrigate(),
+    post: () => doPost(),
+    recall: () => doRecall(),
+    storm: (id) => doStorm(id),
+    hull: (id) => doHull(id),
     take: (id, n) => doVault(id, n, 'take'),
     wait: () => doWait(1),
     buy: (id, n) => trade('buy', id, n),
@@ -277,6 +315,7 @@ function startGame(galaxy, state, resumed) {
   function runSim() {
     const days = state.day - state.simDay
     state.sim.apiruRuthless = isRuthless(state)
+    let warChanged = false
     const { news, territoryChanged } = advanceTo(
       galaxy,
       state,
@@ -284,9 +323,13 @@ function startGame(galaxy, state, resumed) {
       (day) => {
         for (const line of resistanceDay(galaxy, state, day))
           comms.push(line.text, line.kind)
+        const war = warDay(galaxy, state, day)
+        for (const line of war.lines) comms.push(line.text, line.kind)
+        warChanged ||= war.territory
       },
     )
-    if (territoryChanged) {
+    if (flight.isDocked?.()) flight.rebattle()
+    if (territoryChanged || warChanged) {
       map.rebuildTerritory()
       map.refresh()
     }
@@ -530,6 +573,96 @@ function startGame(galaxy, state, resumed) {
       addHeat(state, ship.faction, ship.role === 'patrol' ? 10 : 8)
   })
 
+  // ---------- battles ----------
+
+  function battleKill(ship, byPlayer) {
+    if (ship.flagship) {
+      comms.push(
+        `${ship.name.toUpperCase()} IS BREAKING UP · THE FLAGSHIP IS DOWN`,
+        'warn',
+      )
+      return
+    }
+    if (ship.tag && !ship.tag.startsWith('storm')) siegeKill(state, ship.tag)
+    comms.push(
+      `${ship.name.toUpperCase()} DOWN${byPlayer ? '' : ' · ALLIED KILL'}`,
+    )
+    if (byPlayer) addRenown(state, 1)
+  }
+
+  events.on('battleWave', ({ plan, wave }) => {
+    if (wave === 0)
+      comms.push(
+        plan.kind === 'storm'
+          ? `${plan.label} · ${plan.allies.length} FRIGATES WITH YOU · BREAK THE DEFENCE FLEET`
+          : `${plan.label} · DRIVE THEM OFF`,
+        'crit',
+      )
+    else comms.push(`WAVE ${wave + 1} OF ${plan.waves.length} INBOUND`, 'crit')
+  })
+
+  events.on('flagship', (name) =>
+    comms.push(`${name.toUpperCase()} HAS ENTERED THE BATTLE`, 'crit'),
+  )
+
+  events.on('allyLost', (ship) => {
+    comms.push(`${ship.name.toUpperCase()} LOST`, 'warn')
+  })
+
+  events.on('battleWon', ({ plan, survivors }) => {
+    if (plan.kind === 'siege') {
+      for (const line of breakSiege(galaxy, state, plan.id))
+        comms.push(line.text, line.kind)
+    } else {
+      const capital = throneFalls(galaxy, state, survivors)
+      if (capital) {
+        comms.push(
+          `THE ${FACTIONS[plan.empire].name.toUpperCase()} HAS FALLEN · ${capital.name.toUpperCase()} IS FREE`,
+          'warn',
+        )
+        renderBanner()
+      }
+    }
+    map.rebuildTerritory()
+    map.refresh()
+    persist()
+    if (state.war.ended && !state.war.endingSeen) setTimeout(showEnding, 2500)
+  })
+
+  // ---------- the end ----------
+
+  function showEnding() {
+    const ep = epilogue(state)
+    const r = state.war.record
+    const free = galaxy.systems.filter((s) => s.owner === 'apiru').length
+    const el = $('ending')
+    el.innerHTML = `
+      <div class="ending-box">
+        <div class="ending-kicker">BOTH THRONES HAVE FALLEN</div>
+        <div class="ending-title">${ep.title}</div>
+        ${ep.text.map((p) => `<p>${p}</p>`).join('')}
+        <div class="ending-stats">
+          <div><span>DAYS</span>${state.day}</div>
+          <div><span>FREE WORLDS</span>${free}</div>
+          <div><span>LIBERATED</span>${r.liberated}</div>
+          <div><span>SIEGES BROKEN</span>${r.repelled}</div>
+          <div><span>FLAGSHIPS SUNK</span>${r.flagships}</div>
+          <div><span>CONSCIENCE</span>${conscienceLabel(state)}</div>
+        </div>
+        <div class="ending-foot">No masters. · [ENTER] keep flying</div>
+      </div>`
+    el.hidden = false
+    overlay = 'ending'
+    state.war.endingSeen = true
+    persist()
+  }
+
+  function closeEnding() {
+    $('ending').hidden = true
+    overlay = null
+    syncUi()
+  }
+
   events.on('wingLost', (w) => {
     state.resistance.wingmen = state.resistance.wingmen.filter(
       (x) => x.id !== w.id,
@@ -550,6 +683,7 @@ function startGame(galaxy, state, resumed) {
   })
 
   events.on('kill', ({ ship, byPlayer, byWing }) => {
+    if (ship.battle === 'enemy') return battleKill(ship, byPlayer)
     if (byWing && !byPlayer)
       comms.push(
         `${byWing.name.toUpperCase()}: SPLASH ONE · ${ship.name.toUpperCase()}`,
@@ -724,6 +858,13 @@ function startGame(galaxy, state, resumed) {
 
   events.on('destroyed', (reason) => {
     comms.push(`${reason} · SHIP LOST`, 'crit')
+    if (state.war.storm && current().capital === state.war.storm.empire) {
+      stormLost(state, 0)
+      comms.push(
+        'THE ASSAULT ON THE THRONE HAS FAILED · THE FRIGATES ARE LOST',
+        'crit',
+      )
+    }
     setTimeout(() => {
       respawn(state)
       docked.reset()
@@ -756,6 +897,7 @@ function startGame(galaxy, state, resumed) {
     const problem = joinProblem(state, s)
     if (problem) return comms.push(problem.toUpperCase(), 'warn')
     joinAlliance(state, s)
+    onJoin(state)
     addRenown(state, 5)
     renderBanner()
     afterRising(
@@ -790,6 +932,7 @@ function startGame(galaxy, state, resumed) {
     if (problem) return comms.push(problem.toUpperCase(), 'warn')
     const s = galaxy.systems[cell.systemId]
     launchUprising(galaxy, state, cell)
+    onUprising(state, s.owner)
     addRenown(state, 4)
     afterRising(
       `${s.name.toUpperCase()} RISES · THE ʿAPIRU ARE WITH THEM`,
@@ -836,6 +979,73 @@ function startGame(galaxy, state, resumed) {
     afterRising(
       `BASE SITE CHOSEN · ${(site.name ?? site.designation).toUpperCase()} · CONSTRUCTION BEACON PLACED`,
     )
+  }
+
+  // ---------- the war ----------
+
+  function doFortify() {
+    const s = current()
+    const problem = fortifyProblem(state, s)
+    if (problem) return comms.push(problem.toUpperCase(), 'warn')
+    fortify(state, s)
+    afterRising(
+      `${s.name.toUpperCase()} FORTIFIED · DEFENCE ${state.war.defence[s.id]}`,
+    )
+  }
+
+  function doFrigate() {
+    const atBase = isBaseSystem(state, current())
+    const problem = frigateProblem(state, atBase)
+    if (problem) return comms.push(problem.toUpperCase(), 'warn')
+    buildFrigate(state, atBase)
+    afterRising(
+      `FRIGATE LAUNCHED FROM THE HOLLOW · ${state.war.fleet.reserve} IN RESERVE`,
+    )
+  }
+
+  function doPost() {
+    const s = current()
+    if (!postFrigate(state, s))
+      return comms.push('NO FRIGATE IN RESERVE TO POST HERE', 'warn')
+    afterRising(`FRIGATE POSTED TO ${s.name.toUpperCase()}`)
+  }
+
+  function doRecall() {
+    const s = current()
+    if (!recallFrigate(state, s))
+      return comms.push('NO FRIGATES POSTED HERE', 'warn')
+    afterRising('FRIGATE RECALLED TO THE RESERVE')
+  }
+
+  function doStorm(empire) {
+    if (!isHaven(state, current())) return
+    empire ??= ['ashkur', 'nekhet'].find((e) => !stormProblem(state, e))
+    if (!empire) {
+      const reason =
+        stormProblem(state, 'ashkur') ?? stormProblem(state, 'nekhet')
+      return comms.push(
+        (reason ?? 'NO THRONE CAN BE STORMED').toUpperCase(),
+        'warn',
+      )
+    }
+    const problem = stormProblem(state, empire)
+    if (problem) return comms.push(problem.toUpperCase(), 'warn')
+    startStorm(state, empire)
+    const cap = capitalOf(galaxy, empire)
+    map.setSelected(cap)
+    afterRising(
+      `THE FLEET SAILS FOR ${cap.name.toUpperCase()} · JUMP THERE AND LEAD THE ASSAULT`,
+      'warn',
+    )
+  }
+
+  function doHull(id) {
+    const hull = PLAYER_HULLS[id]
+    if (!hull || !buyHull(state, current(), hull, cargoUsed(state))) return
+    comms.push(`NEW SHIP · THE ${hull.name.toUpperCase()} IS YOURS`)
+    flight.enter('docked')
+    persist()
+    syncUi()
   }
 
   function doVault(id, n, dir) {
@@ -969,6 +1179,18 @@ function startGame(galaxy, state, resumed) {
       )
     const blocked = flight.hyperspaceCheck()
     if (blocked) return comms.push(blocked, 'warn')
+    const storm = state.war.storm
+    if (storm && current().capital === storm.empire && flight.battleActive()) {
+      const survivors = flight
+        .debug()
+        .traffic.battleShips('ally')
+        .filter((s) => s.shape === 'frigate').length
+      stormLost(state, survivors)
+      comms.push(
+        `ASSAULT ABANDONED · ${survivors} FRIGATES WITHDRAW WITH YOU`,
+        'warn',
+      )
+    }
 
     jumping = true
     if (overlay === 'map') map.stop()
@@ -1051,6 +1273,11 @@ function startGame(galaxy, state, resumed) {
     }
     const k = e.key.toLowerCase()
 
+    if (overlay === 'ending') {
+      if (k === 'enter' || k === 'escape' || k === ' ') closeEnding()
+      return
+    }
+
     if (overlay === 'chart') {
       if (k === 'escape' || k === 'c') chart.close()
       if (k === ' ') {
@@ -1129,6 +1356,11 @@ function startGame(galaxy, state, resumed) {
         if (k === 'h') doHire()
         if (k === 'y') cycleWingOrder()
         if (k === 'p') doBase()
+        if (k === 'd') doFortify()
+        if (k === 'b') doFrigate()
+        if (k === 'g') doPost()
+        if (k === 'u') doRecall()
+        if (k === 'x') doStorm()
         const cell = r.cells[Number(k) - 1]
         if (cell) doRise(cell.id)
         if (k === 'escape' || k === 'i') {

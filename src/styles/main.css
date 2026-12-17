@@ -1022,3 +1022,92 @@ table.market .acts button {
 .stories {
   overflow-x: hidden;
 }
+
+/* ---------- the war (phase 8) ---------- */
+
+.alert.apiru-alert {
+  color: #2fd8a0;
+  border-color: #2fd8a0;
+  text-shadow: 0 0 8px rgba(47, 216, 160, 0.6);
+}
+
+.ending {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(2, 18, 10, 0.9),
+    rgba(0, 0, 0, 0.97)
+  );
+  animation: ending-in 2.5s ease-out;
+}
+
+.ending[hidden] {
+  display: none;
+}
+
+@keyframes ending-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.ending-box {
+  max-width: 720px;
+  padding: 40px 48px;
+  border: 1px solid rgba(47, 216, 160, 0.5);
+  background: var(--panel);
+  box-shadow: 0 0 40px rgba(47, 216, 160, 0.15);
+  font-family: var(--body);
+  color: var(--green);
+  line-height: 1.6;
+}
+
+.ending-kicker {
+  font-family: var(--display);
+  letter-spacing: 0.3em;
+  color: var(--dim);
+  font-size: 20px;
+}
+
+.ending-title {
+  font-family: var(--display);
+  font-size: 64px;
+  color: #2fd8a0;
+  text-shadow: 0 0 18px rgba(47, 216, 160, 0.6);
+  margin: 4px 0 18px;
+}
+
+.ending-box p {
+  margin: 0 0 14px;
+}
+
+.ending-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px 24px;
+  margin: 22px 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--hair);
+  font-family: var(--display);
+  font-size: 24px;
+  color: var(--bright);
+}
+
+.ending-stats span {
+  display: block;
+  font-size: 15px;
+  letter-spacing: 0.15em;
+  color: var(--dim);
+}
+
+.ending-foot {
+  font-family: var(--display);
+  font-size: 22px;
+  letter-spacing: 0.2em;
+  color: #2fd8a0;
+  text-align: center;
+}

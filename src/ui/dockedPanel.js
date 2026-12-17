@@ -26,6 +26,26 @@ import {
   allianceWorlds,
 } from '../game/resistance.js'
 
+import {
+  WAR,
+  fortifyProblem,
+  frigateProblem,
+  stormProblem,
+  wrathLevel,
+  WRATH_LABELS,
+  isFallen,
+  defenceOf,
+  fleetSize,
+  capitalOf,
+} from '../game/war.js'
+import {
+  PLAYER_HULLS,
+  hullProblem,
+  tradeIn,
+  playerHull,
+} from '../data/hulls.js'
+import { isBaseSystem } from '../game/resistance.js'
+
 const WING_ORDERS = {
   escort: 'ESCORT · DEFEND YOU',
   engage: 'ENGAGE · ATTACK YOUR TARGET',
@@ -302,10 +322,28 @@ export function createDockedPanel(root, actions) {
           </button>
         </div>`
     }).join('')
+    const used = cargoUsed(state)
+    const current = playerHull(state)
+    const hulls = Object.values(PLAYER_HULLS)
+      .map((h) => {
+        const blocked = hullProblem(state, system, h, used)
+        const net = h.price - tradeIn(state)
+        return `
+        <div class="outfit-item ${h.id === current.id ? 'owned' : ''}">
+          <div class="o-name">${esc(h.name)} <span class="dim">· hold ${h.cargo}t</span></div>
+          <div class="o-desc dim">${esc(h.desc)}</div>
+          <button data-act="hull" data-id="${h.id}" ${blocked ? 'disabled' : ''}>
+            ${blocked ?? `BUY · ${formatCredits(Math.max(0, net))} AFTER TRADE-IN`}
+          </button>
+        </div>`
+      })
+      .join('')
     return `
       <div class="p-head">OUTFITTING · TECH ${system.tech}</div>
-      <div class="market-top"><span>${formatCredits(state.credits)}</span></div>
+      <div class="market-top"><span>${formatCredits(state.credits)}</span><span>FLYING: ${esc(current.name.toUpperCase())}</span></div>
       ${items}
+      <div class="dim j-section">SHIPYARD · trade-in ${formatCredits(tradeIn(state))}</div>
+      ${hulls}
       <div class="p-controls"><button data-act="view" data-view="services">[ESC] BACK</button></div>`
   }
 
@@ -454,6 +492,8 @@ export function createDockedPanel(root, actions) {
            <div class="dim">Bring ${stage.qty - b.delivered}t of ${COMMODITY[stage.commodity].name} to the construction beacon and hold still beside it.</div>`
     }
 
+    const war = warBlock(galaxy, state, system, haven, btn)
+
     return `
       <div class="p-head">THE RISING · ${Math.floor(r.followers)} FOLLOWERS · ${alliance.length} FREE WORLD${alliance.length === 1 ? '' : 'S'}</div>
       <div class="stories">
@@ -467,8 +507,61 @@ export function createDockedPanel(root, actions) {
         <button data-act="order">[Y] CHANGE ORDERS</button>
         <div class="dim j-section">THE HIDDEN BASE</div>
         ${base}
+        ${war}
       </div>
       <div class="p-controls"><button data-act="view" data-view="services">[ESC] BACK</button></div>`
+  }
+
+  // the war with the thrones: legitimacy, sieges, fleet, the final assault
+  function warBlock(galaxy, state, system, haven, btn) {
+    const w = state.war
+    const thrones = ['ashkur', 'nekhet']
+      .map((e) => {
+        const cap = capitalOf(galaxy, e)
+        if (isFallen(state, e))
+          return `<div class="apiru">${FACTIONS[e].name.toUpperCase()} · FALLEN ON DAY ${w.fallen[e]}</div>`
+        const legit = Math.round(w.legit[e])
+        const cls = legit <= WAR.vulnerable ? 'warn' : ''
+        return `
+          <div class="cell">
+            <div><span class="bright">${esc(FACTIONS[e].name)}</span> <span class="dim">· throne at ${esc(cap.name)} · ${WRATH_LABELS[wrathLevel(state, e)]}</span></div>
+            <div class="cell-bars ${cls}">LEGITIMACY <span class="bar">${bar(legit / 100)}</span> ${legit}%${legit <= WAR.vulnerable ? ' · VULNERABLE' : ` · falls to ${WAR.vulnerable}% to storm`}</div>
+            ${haven ? btn('storm', `[X] STORM THE THRONE AT ${esc(cap.name.toUpperCase())}`, stormProblem(state, e), e) : ''}
+          </div>`
+      })
+      .join('')
+
+    const sieges = w.assaults
+      .map((a) => {
+        const t = galaxy.systems[a.targetId]
+        const when =
+          state.day < a.arrive
+            ? `arrives day ${a.arrive}`
+            : `over the world until day ${a.resolve}`
+        return `<div class="warn">${FACTIONS[a.empire].short.toUpperCase()} FLEET → ${esc(t.name.toUpperCase())} · strength ${Math.round(a.strength)} vs defence ${Math.round(defenceOf(state, t))} · ${when}</div>`
+      })
+      .join('')
+
+    const here = system.owner === 'apiru'
+    const posted = w.fleet.posted[system.id] ?? 0
+    const goods = Object.entries(WAR.frigate.goods)
+      .map(([id, q]) => `${q}t ${COMMODITY[id].name.toLowerCase()}`)
+      .join(', ')
+    const storm = w.storm
+      ? `<div class="warn">THE FLEET IS WAITING AT ${esc(capitalOf(galaxy, w.storm.empire).name.toUpperCase())} · ${w.storm.frigates} FRIGATES · JUMP THERE TO LEAD THE ASSAULT</div>`
+      : ''
+
+    return `
+      <div class="dim j-section">THE WAR · ${w.record.liberated} liberated · ${w.record.repelled} sieges broken · ${w.record.lost} worlds lost</div>
+      ${thrones}
+      ${storm}
+      ${sieges ? `<div class="dim j-section">COUNTER-OFFENSIVES</div>${sieges}` : ''}
+      <div class="dim j-section">THE FLEET · ${fleetSize(state)}/${WAR.frigate.max} frigates · ${w.fleet.reserve} in reserve</div>
+      ${here ? `<div class="dim">${esc(system.name)}: defence ${Math.round(defenceOf(state, system))} · ${posted} frigate${posted === 1 ? '' : 's'} posted</div>` : ''}
+      ${here ? btn('fortify', `[D] FORTIFY · ${WAR.fortify.followers} FOLLOWERS + ${formatCredits(WAR.fortify.credits)}`, fortifyProblem(state, system)) : ''}
+      ${btn('frigate', `[B] BUILD A FRIGATE · ${formatCredits(WAR.frigate.credits)} + ${goods}`, frigateProblem(state, isBaseSystem(state, system)))}
+      ${here ? btn('post', '[G] POST A FRIGATE HERE', w.fleet.reserve ? null : 'None in reserve') : ''}
+      ${here && posted ? btn('recall', '[U] RECALL A FRIGATE', null) : ''}`
   }
 
   // goods you hold or have stashed, side by side

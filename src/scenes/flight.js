@@ -7,6 +7,12 @@ import { createParticles } from '../flight/particles.js'
 import { createAutodock } from '../flight/autodock.js'
 import { createCombat } from '../flight/combat.js'
 import { PLAYER_WEAPONS, PLAYER_SHIELD, LASER, LOOT } from '../data/ships.js'
+import {
+  WARSHIPS,
+  EMPIRE_WARSHIP,
+  EMPIRE_FLAGSHIP,
+  playerHull,
+} from '../data/hulls.js'
 import { stationContact, launchPose, approachPoint } from '../flight/station.js'
 import { drawScanner, drawNavMarker } from '../flight/scanner.js'
 import { SHIP, CRUISE, STATION } from '../flight/constants.js'
@@ -30,6 +36,7 @@ export function createFlightScene({
   events,
   judge, // (faction) => { wanted, contraband, heat }: what a patrol's scan would find
   scoop, // (canister) => true if it fit in the hold
+  battlePlan, // (system) => a siege or storm to fight here, or null
 }) {
   const ctx = canvas.getContext('2d')
   const player = createPlayer()
@@ -65,6 +72,7 @@ export function createFlightScene({
     lastHit: 99,
   }
   let target = null // ship locked with R
+  let battle = null // { plan, wave, spawned, done, nextWave }
   const trafficCtx = {
     player,
     playerActive: false,
@@ -111,6 +119,11 @@ export function createFlightScene({
     cleared = false
     Object.assign(player, createPlayer())
     player.isPlayer = true
+    player.stats = playerHull(state)
+    const plan = battlePlan?.(system)
+    battle = plan
+      ? { plan, wave: -1, spawned: false, done: false, nextWave: 0 }
+      : null
 
     if (mode === 'docked' && space.station) {
       setDocked(true)
@@ -145,6 +158,7 @@ export function createFlightScene({
     const pose = launchPose(space.station)
     Object.assign(player, createPlayer(), pose)
     player.isPlayer = true
+    player.stats = playerHull(state)
     traffic.syncWing(state.resistance?.wingmen ?? [])
     docked = false
     cleared = true
@@ -220,6 +234,114 @@ export function createFlightScene({
     }
   }
 
+  // ---------- battles: sieges of free worlds, storming a throne ----------
+
+  function battleAnchor() {
+    return space.station ?? space.star
+  }
+
+  function spawnWave(index) {
+    const { plan } = battle
+    const a = battleAnchor()
+    const spec = WARSHIPS[EMPIRE_WARSHIP[plan.empire]]
+    const n = plan.waves[index]
+    // they come in from the far side of the station
+    const from = Math.atan2(a.y - player.y, a.x - player.x)
+    for (let i = 0; i < n; i++) {
+      const ang = from + (i - (n - 1) / 2) * 0.35
+      const r = 1600 + Math.random() * 500
+      traffic.spawnBattleShip(
+        spec,
+        {
+          x: a.x + Math.cos(ang) * r,
+          y: a.y + Math.sin(ang) * r,
+          angle: from + Math.PI,
+        },
+        'enemy',
+        plan.id,
+      )
+    }
+    if (plan.flagship && index === plan.waves.length - 1) {
+      const fs = WARSHIPS[EMPIRE_FLAGSHIP[plan.empire]]
+      const r = 2600
+      traffic.spawnBattleShip(
+        fs,
+        {
+          x: a.x + Math.cos(from) * r,
+          y: a.y + Math.sin(from) * r,
+          angle: from + Math.PI,
+          anchor: { x: a.x + Math.cos(from) * r, y: a.y + Math.sin(from) * r },
+        },
+        'enemy',
+        plan.id,
+      )
+      events.emit('flagship', fs.name)
+    }
+    battle.wave = index
+    events.emit('battleWave', { plan, wave: index })
+  }
+
+  function spawnAllies() {
+    const { plan } = battle
+    plan.allies.forEach((kind, i) => {
+      const spec = WARSHIPS[kind]
+      const side = i % 2 ? 1 : -1
+      const back = 160 + Math.floor(i / 2) * 120
+      const c = Math.cos(player.angle)
+      const s = Math.sin(player.angle)
+      traffic.spawnBattleShip(
+        spec,
+        {
+          x: player.x - c * back - s * side * 140,
+          y: player.y - s * back + c * side * 140,
+          angle: player.angle,
+        },
+        'ally',
+        plan.id,
+      )
+    })
+  }
+
+  function updateBattle(dt) {
+    if (!battle || battle.done) return
+    const a = battleAnchor()
+    if (!battle.spawned) {
+      const near = Math.hypot(a.x - player.x, a.y - player.y) < 14000
+      if (!near || player.cruise !== 'off') return
+      battle.spawned = true
+      // the throne's patrols in the system join the defence
+      for (const s of traffic.ships)
+        if (
+          !s.dead &&
+          !s.battle &&
+          !s.wing &&
+          s.faction === battle.plan.empire &&
+          s.role === 'patrol'
+        ) {
+          s.battle = 'enemy'
+          s.tag = battle.plan.id
+          s.target = null
+        }
+      spawnAllies()
+      spawnWave(0)
+      return
+    }
+    if (traffic.battleShips('enemy').length) return
+    if (battle.wave < battle.plan.waves.length - 1) {
+      battle.nextWave = battle.nextWave || time + 4
+      if (time >= battle.nextWave) {
+        battle.nextWave = 0
+        spawnWave(battle.wave + 1)
+      }
+      return
+    }
+    battle.done = true
+    const survivors = traffic
+      .battleShips('ally')
+      .filter((s) => s.shape === 'frigate').length
+    events.emit('battleWon', { plan: battle.plan, survivors })
+  }
+
   // ---------- the base construction site ----------
 
   let beaconTimer = 0
@@ -272,9 +394,15 @@ export function createFlightScene({
   // ---------- combat ----------
 
   const maxShield = () =>
-    state.equipment.shieldBooster ? PLAYER_SHIELD.boosted : PLAYER_SHIELD.base
-  const weapon = () =>
-    state.equipment.beamLaser ? PLAYER_WEAPONS.beam : PLAYER_WEAPONS.pulse
+    (state.equipment.shieldBooster
+      ? PLAYER_SHIELD.boosted
+      : PLAYER_SHIELD.base) * playerHull(state).shield
+  const weapon = () => {
+    const w = state.equipment.beamLaser
+      ? PLAYER_WEAPONS.beam
+      : PLAYER_WEAPONS.pulse
+    return { ...w, damage: w.damage * playerHull(state).damage }
+  }
 
   function updateWeapons(dt) {
     vitals.cooldown -= dt
@@ -318,7 +446,8 @@ export function createFlightScene({
     if (soaked > 0) combat.flash('player')
     const rest = dmg - soaked
     if (rest > 0) {
-      const armour = state.equipment.militaryArmour ? 0.65 : 1
+      const armour =
+        (state.equipment.militaryArmour ? 0.65 : 1) * playerHull(state).armour
       state.hull = Math.max(0, state.hull - rest * 0.6 * armour)
       particles.burst(player.x, player.y, {
         count: 6,
@@ -333,7 +462,11 @@ export function createFlightScene({
   }
 
   function onShipHit(ship, dmg, byPlayer, shooter) {
-    if (byPlayer && !(ship.mode === 'attack' && ship.target?.isPlayer)) {
+    if (
+      byPlayer &&
+      !ship.battle &&
+      !(ship.mode === 'attack' && ship.target?.isPlayer)
+    ) {
       events.emit('assault', ship)
       traffic.turnHostile(ship, 'attacked')
     }
@@ -345,6 +478,23 @@ export function createFlightScene({
       combat.explode(ship.x, ship.y, ship.vx, ship.vy, true)
       events.emit('wingLost', ship.record)
       return
+    }
+    if (ship.ally) {
+      combat.explode(ship.x, ship.y, ship.vx, ship.vy, true)
+      events.emit('allyLost', ship)
+      return
+    }
+    if (ship.flagship) {
+      // a flagship goes up in a chain of blasts
+      for (let i = 0; i < 6; i++) {
+        const ox = (Math.random() - 0.5) * 140
+        const oy = (Math.random() - 0.5) * 140
+        setTimeout(
+          () =>
+            combat.explode(ship.x + ox, ship.y + oy, ship.vx, ship.vy, true),
+          i * 180,
+        )
+      }
     }
     combat.explode(ship.x, ship.y, ship.vx, ship.vy, ship.role === 'patrol')
     const pool = LOOT[ship.role]
@@ -443,6 +593,7 @@ export function createFlightScene({
       if (event) events.emit(`cruise:${event}`)
       checkCollisions()
       checkBeacon(dt)
+      updateBattle(dt)
       if (player.thrust > 0 && Math.random() < 0.5 && player.cruise === 'off') {
         const bx = player.x - Math.cos(player.angle) * 12
         const by = player.y - Math.sin(player.angle) * 12
@@ -477,6 +628,30 @@ export function createFlightScene({
     }
   }
 
+  function battleInfo() {
+    if (!battle || battle.done) return null
+    const enemies = traffic.battleShips('enemy')
+    const flag = enemies.find((s) => s.flagship)
+    const a = battleAnchor()
+    return {
+      label: battle.plan.label,
+      kind: battle.plan.kind,
+      waiting: !battle.spawned,
+      distance: Math.hypot(a.x - player.x, a.y - player.y),
+      wave: battle.wave + 1,
+      waves: battle.plan.waves.length,
+      enemies: enemies.length,
+      allies: traffic.battleShips('ally').length,
+      flagship: flag
+        ? {
+            name: flag.name,
+            hull: flag.hull / flag.maxHull,
+            shield: flag.shield / flag.maxShield,
+          }
+        : null,
+    }
+  }
+
   function snapshot() {
     const nav = navList[navIndex] ?? null
     return {
@@ -502,6 +677,7 @@ export function createFlightScene({
           }
         : null,
       threats: traffic.threats(player, 6000).length,
+      battle: battleInfo(),
       scan: trafficCtx.scanProgress
         ? {
             faction: trafficCtx.scanProgress.ship.faction,
@@ -607,9 +783,9 @@ export function createFlightScene({
 
     // traffic
     for (const s of traffic.ships) {
-      if (s.stowed || !visible(s.x, s.y, 200)) continue
+      if (s.stowed || !visible(s.x, s.y, 200 * (s.scale ?? 1))) continue
       const scale = Math.max(1, MIN_SHIP_PX / (SHIP.length * cam.zoom))
-      drawShip(ctx, HULLS[s.shape], s.x, s.y, s.angle, scale, {
+      drawShip(ctx, HULLS[s.shape], s.x, s.y, s.angle, scale * (s.scale ?? 1), {
         thrust: s.thrust,
         time,
         pixel,
@@ -619,11 +795,19 @@ export function createFlightScene({
     // you
     if (!docked && player.alive) {
       const scale = Math.max(1, MIN_SHIP_PX / (SHIP.length * cam.zoom))
-      drawShip(ctx, HULLS.player, player.x, player.y, player.angle, scale, {
-        thrust: player.thrust,
-        time,
-        pixel,
-      })
+      drawShip(
+        ctx,
+        HULLS[playerHull(state).shape],
+        player.x,
+        player.y,
+        player.angle,
+        scale,
+        {
+          thrust: player.thrust,
+          time,
+          pixel,
+        },
+      )
     }
 
     combat.draw(ctx, pixel, time, player)
@@ -779,10 +963,20 @@ export function createFlightScene({
     }
   }
 
+  // the day moved on while you sat docked: a siege may have arrived
+  function rebattle() {
+    if (battle?.spawned) return
+    const plan = battlePlan?.(space.system)
+    battle = plan
+      ? { plan, wave: -1, spawned: false, done: false, nextWave: 0 }
+      : null
+  }
+
   return {
     enter,
     launch,
     rebuild,
+    rebattle,
     start() {
       if (running) return
       running = true
@@ -795,7 +989,8 @@ export function createFlightScene({
       input.clear()
     },
     isDocked: () => docked,
-    debug: () => ({ player, cam, traffic, combat, vitals }),
+    debug: () => ({ player, cam, traffic, combat, vitals, battle }),
+    battleActive: () => Boolean(battle && battle.spawned && !battle.done),
     isAlive: () => player.alive,
     space: () => space,
     toggleCruise() {
